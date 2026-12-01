@@ -126,9 +126,10 @@ function backendSupabase() {
     return rows.map((row) => ({ ...row, imageUrl: images.get(row.imagen_ruta) }));
   }
 
-  async function upload(blob, target = "ficha") {
+  async function upload(blob, target = "ficha", consent = false) {
+    if (!consent) throw Error("Aceptá el análisis de imágenes antes de subir archivos.");
     const { data, error } = await client.functions.invoke("subir-foto", {
-      body: blob, headers: { "Content-Type": blob.type, "x-midi-imagen": target },
+      body: blob, headers: { "Content-Type": blob.type, "x-midi-imagen": target, "x-midi-consentimiento": "imagenes-2026-12-01" },
     });
     if (error) {
       const payload = await error.context?.json?.().catch(() => null);
@@ -161,6 +162,15 @@ function backendSupabase() {
     return data.path;
   }
 
+  async function moderateImage(row, action, note = "") {
+    const {data,error} = await client.functions.invoke("subir-foto", {body: {id: row.id, version: row.version, accion: action, nota: note}});
+    if (error) {
+      const payload = await error.context?.json?.().catch(() => null);
+      throw Error(payload?.error || "No se pudo revisar la imagen.");
+    }
+    return data;
+  }
+
   return {
     mode: "conectado",
     watch: (callback) => client.auth.onAuthStateChange(() => setTimeout(callback, 0)),
@@ -172,6 +182,7 @@ function backendSupabase() {
     notifications: async () => (await Promise.all([
       allRows(() => client.rpc("notificaciones_de_gestion")),
       allRows(() => client.rpc("notificaciones_oportunidades")),
+      allRows(() => client.rpc("notificaciones_seguridad")),
     ])).flat(),
     community: () => rpc("contexto_comunidad"),
     opportunities: (view = "board") => allRows(() => {
@@ -189,6 +200,16 @@ function backendSupabase() {
     saveDownloads: (android, ios) => mutate("guardar_descargas_app", {p_android: android, p_ios: ios}),
     appReports: () => allRows(() => client.from("matching_reportes").select("*").eq("revisado",false).order("creada").order("id")),
     reviewReport: (id) => rpc("revisar_reporte", {p_id:id}),
+    ownerImages: () => rpc("mis_imagenes_moderadas"),
+    appealImage: (row, note) => rpc("solicitar_revision_imagen", {p_id: row.id, p_version: row.version, p_motivo: note}),
+    moderationImages: (status = "pendientes") => rpc("imagenes_para_moderar", {p_estado: status}),
+    moderateImage,
+    moderationPhoto: async (row) => dato(await client.storage.from(row.bucket).createSignedUrl(row.ruta, 120)).signedUrl,
+    restrictPublishing: (id, active, note) => rpc("restringir_publicaciones", {p_usuario: id, p_activa: active, p_motivo: note}),
+    publicationRestrictions: () => rpc("restricciones_de_publicacion"),
+    reportContent: (id, note) => rpc("reportar_contenido", {p_ficha: id, p_motivo: note}),
+    contentReports: () => rpc("reportes_de_contenido"),
+    resolveContentReport: (row) => rpc("revisar_reporte_contenido", {p_id: row.id, p_version: row.version}),
     markRequestRead: (id, version) => rpc("marcar_solicitud_leida", { p_ficha: id, p_version: version }),
     sendCode: async (email) => dato(await client.auth.signInWithOtp({ email })),
     checkCode: async (email, token) => dato(await client.auth.verifyOtp({ email, token, type: "email" })),
@@ -279,6 +300,7 @@ function backendDemo() {
       sponsors: data?.sponsors || Object.fromEntries(sampleAds.map((row) => [row.id, { ...row }])),
       manifesto: data?.manifesto || structuredClone(initialManifesto),
       notificationReads: data?.notificationReads || {},
+      safetyImages: data?.safetyImages || {}, contentReports: data?.contentReports || {}, restrictions: data?.restrictions || {},
       opportunities: data?.opportunities || {}, applications: data?.applications || {},
       downloads: data?.downloads || {android_url: "", ios_url: ""}, opportunityReads: data?.opportunityReads || {},
     };
@@ -301,7 +323,15 @@ function backendDemo() {
   function requireOwner() {
     const user = requireUser();
     if (session === "admin") throw Error("La cuenta administradora se usa para Gestión. Usá una cuenta titular para publicar una ficha.");
+    if (read().restrictions[user.id]?.activa) throw Error("Las publicaciones de esta cuenta están suspendidas.");
     return user;
+  }
+  function demoSafetyNotifications() {
+    const state=read();
+    return [
+      ...Object.values(state.safetyImages).filter(r=>["bloqueada","revision_prioritaria","pendiente_analisis"].includes(r.estado)).map(r=>({ficha:r.id,version:r.version,nombre:"Imagen para revisión",actualizada:r.actualizada,tipo:"imagen",leida:false})),
+      ...Object.values(state.contentReports).filter(r=>!r.revisado).map(r=>({ficha:r.id,version:r.version,nombre:r.nombre,actualizada:r.creada,tipo:"reporte",leida:false})),
+    ];
   }
   function notificationRows(storage) {
     const viewed = storage.notificationReads[current().id] || {};
@@ -439,7 +469,35 @@ function backendDemo() {
       write(storage);
       return row;
     },
-    notifications: async () => { moderation(); return [...notificationRows(read()), ...demoOpportunityNotifications()]; },
+    notifications: async () => { moderation(); return [...notificationRows(read()), ...demoOpportunityNotifications(), ...demoSafetyNotifications()]; },
+    ownerImages: async () => { const user=requireOwner();return Object.values(read().safetyImages).filter(r=>r.titular===user.id&&r.bucket==="fotos-fichas").reverse(); },
+    appealImage: async (row,note) => {
+      const user=requireOwner(),s=read(),r=s.safetyImages[row.id];currentVersion(r,row.version);
+      if(r.titular!==user.id||r.estado!=="bloqueada"||note.length<5||note.length>500)throw Error("Revisá el pedido.");
+      r.apelacion=note;r.estado="revision_prioritaria";r.version++;write(s);return true;
+    },
+    moderationImages: async (status="pendientes") => {moderation();return Object.values(read().safetyImages).filter(r=>status==="todas"||status===r.estado||(status==="pendientes"&&["bloqueada","revision_prioritaria","pendiente_analisis"].includes(r.estado))).reverse();},
+    moderationPhoto: async row => {moderation();return row.ruta;},
+    moderateImage: async (row,action,note) => {
+      moderation();const s=read(),r=s.safetyImages[row.id];currentVersion(r,row.version);
+      if(action!=="reanalizar"&&(note.length<5||note.length>500))throw Error("Escribí el motivo en 5 a 500 caracteres.");
+      if(action==="aprobar"&&!["sin_alertas","revision_prioritaria"].includes(r.estado))throw Error("Esta imagen no se puede aprobar.");
+      r.estado=action==="reanalizar"?"sin_alertas":action==="aprobar"?"aprobada":"rechazada";if(action==="reanalizar")r.motivos=[];r.nota=note;r.version++;r.actualizada=new Date().toISOString();
+      if(action==="rechazar"){
+        for(const f of Object.values(s.drafts))if(s.published[f.id]&&(s.published[f.id].foto_ruta===r.ruta||s.published[f.id].galeria_rutas?.includes(r.ruta))){delete s.published[f.id];f.estado="pausada";f.version++;}
+        for(const ad of Object.values(s.sponsors))if(ad.imagen_ruta===r.ruta)ad.activo=false;
+      }
+      write(s);return r;
+    },
+    restrictPublishing: async (id,active,note) => {
+      moderation();if(id===current().id||note.length<5||note.length>500)throw Error("Revisá la cuenta y el motivo.");const s=read();s.restrictions[id]={usuario:id,activa:active,motivo:note};
+      if(active){const f=s.drafts[id];if(f){delete s.published[f.id];f.estado="pausada";f.version++;}for(const o of Object.values(s.opportunities))if(o.titular===id)o.estado="cerrada";}
+      write(s);return true;
+    },
+    publicationRestrictions: async()=>{moderation();return Object.values(read().restrictions).filter(r=>r.activa);},
+    reportContent: async(id,note)=>{requireUser();if(note.length<5||note.length>1000)throw Error("Explicá el motivo en 5 a 1000 caracteres.");const s=read(),r={id:crypto.randomUUID(),ficha:id,nombre:initialProfiles.find(p=>p.id===id)?.name||s.published[id]?.nombre||"Ficha reportada",motivo:note,version:1,creada:new Date().toISOString()};s.contentReports[r.id]=r;write(s);return true;},
+    contentReports: async()=>{moderation();return Object.values(read().contentReports).filter(r=>!r.revisado);},
+    resolveContentReport: async row=>{moderation();const s=read(),r=s.contentReports[row.id];currentVersion(r,row.version);r.revisado=true;write(s);return true;},
     markRequestRead: async (id, version) => {
       moderation();
       const storage = read();
@@ -513,6 +571,12 @@ function backendDemo() {
       moderation();
       return transition(draft, (row, storage) => {
         if (row.estado !== "en_revision") throw Error("La ficha ya cambió. Actualizá la lista.");
+        if(approved){
+          if(storage.restrictions[row.titular]?.activa)throw Error("Las publicaciones de esta cuenta están suspendidas.");
+          const images=Object.values(storage.safetyImages).filter(image=>[row.foto_ruta,...(row.galeria_rutas||[])].includes(image.ruta));
+          if(images.some(image=>!["sin_alertas","aprobada"].includes(image.estado)))throw Error("Hay imágenes pendientes o bloqueadas. Revisalas en Gestión > Seguridad antes de publicar.");
+          for(const image of images)if(image.estado==="sin_alertas"){image.estado="aprobada";image.version++;}
+        }
         row.estado = approved ? "publicada" : "correcciones";
         row.nota_revision = approved ? null : note;
         if (approved) storage.published[row.id] = structuredClone(row);
@@ -572,11 +636,17 @@ function backendDemo() {
       reader.readAsDataURL(blob);
     }),
     photoUrl: async (path) => path || "",
-    upload: async (blob, target) => new Promise((resolve, reject) => {
+    upload: async (blob, target, consent=false) => new Promise((resolve, reject) => {
+      if(!consent)return reject(Error("Aceptá el análisis de imágenes antes de subir archivos."));
       if (target === "patrocinio") moderation();
       else requireOwner();
       const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
+      const user=current().id;
+      reader.onload = () => {
+        if(current()?.id!==user)return reject(Error("La sesión cambió. Volvé a cargar la imagen."));
+        const s=read(),id=crypto.randomUUID();s.safetyImages[id]={id,titular:user,ficha:s.drafts[user]?.id||null,bucket:target==="patrocinio"?"fotos-patrocinios":"fotos-fichas",ruta:reader.result,estado:"sin_alertas",version:1,motivos:[],origen:"nueva",modelo:"simulado",creada:new Date().toISOString(),actualizada:new Date().toISOString()};
+        write(s);resolve(reader.result);
+      };
       reader.onerror = () => reject(Error("No se pudo leer la foto."));
       reader.readAsDataURL(blob);
     }),

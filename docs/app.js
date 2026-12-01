@@ -390,6 +390,7 @@ function openProfile(profile) {
       </div>
       ${profile.canRate ? `<section class="profile-ratings" aria-label="Calificaciones">${ratingMarkup(profile)}
         <button type="button" class="text-button" data-account="rate-profile" data-rate-id="${profile.id}">Calificar un servicio</button></section>` : ""}
+      ${backend ? `<button type="button" class="text-button" data-report-content="${escapeHtml(profile.id)}">Reportar contenido de esta ficha</button>` : ""}
       ${profile.credit ? `<p class="profile-credit">${escapeHtml(profile.credit)}</p>` : ""}
       ${profile.demo ? '<p class="profile-credit">Imagen ilustrativa.</p>' : ""}
       <p id="profile-status" class="profile-credit" role="status"></p>

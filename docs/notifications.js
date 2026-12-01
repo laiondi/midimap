@@ -7,13 +7,14 @@ let notificationsRequest = null;
 let notificationsTimer;
 let notificationsInitialized = false;
 
-function requestKey(row) { return row.ficha + ":" + row.version; }
+function requestKey(row) { return row.tipo + ":" + row.ficha + ":" + row.version; }
 
 function paintRequestNotifications() {
   const unread = adminNotifications.filter((row) => !row.leida).length;
   const pending = adminNotifications.length;
-  const profilePending = adminNotifications.filter(row => row.tipo !== "oportunidad").length;
-  const opportunityPending = pending - profilePending;
+  const profilePending = adminNotifications.filter(row => ["alta","modificacion"].includes(row.tipo)).length;
+  const opportunityPending = adminNotifications.filter(row => row.tipo === "oportunidad").length;
+  const securityPending = adminNotifications.filter(row => ["imagen","reporte"].includes(row.tipo)).length;
   const badge = byId("management-unread");
   badge.textContent = unread > 99 ? "99+" : String(unread);
   badge.hidden = !unread;
@@ -22,8 +23,10 @@ function paintRequestNotifications() {
   byId("requests-count").hidden = !profilePending;
   byId("opportunity-requests-count").textContent = String(opportunityPending);
   byId("opportunity-requests-count").hidden = !opportunityPending;
+  byId("security-count").textContent = String(securityPending);
+  byId("security-count").hidden = !securityPending;
   const summary = byId("notifications-summary");
-  const text = pending ? `${pending} ${pending === 1 ? "solicitud pendiente" : "solicitudes pendientes"} · ${unread} sin leer.` : "No hay solicitudes pendientes.";
+  const text = pending ? `${profilePending + opportunityPending} solicitudes · ${securityPending} ${securityPending === 1 ? "alerta de seguridad pendiente" : "alertas de seguridad pendientes"} · ${unread} ${unread === 1 ? "aviso sin resolver o leer" : "avisos sin resolver o leer"}.` : "No hay solicitudes ni alertas pendientes.";
   if (summary.textContent !== text) summary.textContent = text;
   for (const card of selectAll("[data-opportunity-card]")) {
     const row = adminNotifications.find(row => row.tipo === "oportunidad" && row.ficha === card.dataset.opportunityCard);
@@ -116,6 +119,7 @@ byId("notifications-refresh").addEventListener("click", () => {
     await refreshAdminNotifications(true);
     if (adminView === "solicitudes" && !reviewSelection) await renderQueue();
     if (adminView === "oportunidades") await renderOpportunityAdmin();
+    if (adminView === "seguridad") await loadSafetyAdmin();
   }, "No se pudieron actualizar las solicitudes.");
 });
 document.addEventListener("visibilitychange", () => {

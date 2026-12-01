@@ -130,6 +130,7 @@ async function refreshSession() {
   if (request < lastSessionApplied) return;
   lastSessionApplied = request;
   const previousUser = sessionUser?.id;
+  if (previousUser !== account?.id) clearSafety(!previousUser && Boolean(account) && accessIntent === "report");
   const wasAdmin = canManage;
   if (sessionUser?.id && sessionUser.id !== account?.id) {
     ownerDraft = null;
@@ -182,7 +183,7 @@ async function showAccess(intent = "account", clearCode = true) {
   byId("signed-in-access").hidden = !sessionUser;
   byId("send-code-form").hidden = !backend || demo || Boolean(sessionUser) || Boolean(accessCodeEmail);
   byId("verify-code-form").hidden = !accessCodeEmail || Boolean(sessionUser) || demo;
-  const titles = { opportunities: "Ingresá a Oportunidades", profile: "Sumá tu perfil", rating: "Ingresá para calificar", review: "Ingresá para gestionar", account: "Ingresá" };
+  const titles = { opportunities: "Ingresá a Oportunidades", profile: "Sumá tu perfil", rating: "Ingresá para calificar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
   byId("account-title").textContent = sessionUser ? "Tu cuenta" : titles[intent];
   if (!backend) {
     byId("account-help").textContent = "La conexión con Supabase todavía requiere configuración.";
@@ -350,6 +351,8 @@ async function showEditor() {
     ownerGallery = [...(draft?.galeria_rutas || [])];
     ownerCv = draft?.cv_ruta || "";
     ownerPublic = visible;
+    byId("image-moderation-consent").checked = false;
+    void loadOwnImageSafety();
     fillOwnerForm();
     await Promise.all([paintOwnerPhoto(), paintOwnerMedia()]);
   }, "No se pudo cargar tu ficha. Volvé a abrirla.");
@@ -426,12 +429,12 @@ async function uploadGallery(files, replacement = null) {
       for (const file of files) {
         const image = await convertirFoto(file);
         if (sessionUser?.id !== ownerId || ownerDraft?.id !== draftId) return;
-        const path = await backend.upload(image);
+        const path = await backend.upload(image, "ficha", byId("image-moderation-consent").checked);
         if (sessionUser?.id !== ownerId || ownerDraft?.id !== draftId) return;
         if (replacement === null) ownerGallery.push(path); else ownerGallery[replacement] = path;
       }
       feedback("editor-message", "Guardá el borrador para conservar las imágenes de la galería.");
-    } finally { if (sessionUser?.id === ownerId && ownerDraft?.id === draftId) await paintOwnerMedia(); }
+    } finally { if (sessionUser?.id === ownerId && ownerDraft?.id === draftId) { await paintOwnerMedia(); await loadOwnImageSafety(); } }
   }, "No se pudo subir la imagen de la galería.");
 }
 
@@ -553,7 +556,7 @@ async function renderQueue() {
 }
 
 async function renderAdmin(view) {
-  if (!["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app"].includes(view)) return;
+  if (!["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad"].includes(view)) return;
   adminView = view;
   byId("review-verification").hidden = true;
   clearMfa();
@@ -563,13 +566,15 @@ async function renderAdmin(view) {
   byId("admin-manifesto").hidden = view !== "manifesto";
   byId("admin-oportunidades").hidden = view !== "oportunidades";
   byId("admin-app").hidden = view !== "app";
+  byId("admin-seguridad").hidden = view !== "seguridad";
   byId("review-filter-control").hidden = view === "solicitudes";
   byId("review-filter").value = view === "solicitudes" ? "en_revision" : "";
-  for (const name of ["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app"]) {
+  for (const name of ["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad"]) {
     select('[data-admin-view="' + name + '"]', managementPanel).setAttribute("aria-pressed", name === view);
   }
   await refreshAdminNotifications(false);
-  if (view === "oportunidades") { await renderOpportunityAdmin(); }
+  if (view === "seguridad") { await loadSafetyAdmin(); }
+  else if (view === "oportunidades") { await renderOpportunityAdmin(); }
   else if (view === "app") { await loadAppAdmin(); }
   else if (view === "publicidad") {
     clearSponsorEditor();
@@ -624,7 +629,7 @@ async function chooseReview(id) {
   const coordinates = Number.isFinite(entry.latitud) && Number.isFinite(entry.longitud)
     ? [entry.latitud, entry.longitud].join(", ") : "Pin por localidad";
   const pending = entry.estado === "en_revision";
-  detail.innerHTML = '<div id="review-thumbnail" class="review-thumbnail" hidden></div>' +
+  detail.innerHTML =
     "<h3>" + escapeHtml(entry.nombre || "Ficha sin nombre") + "</h3>" +
     '<p class="detail-row">' + escapeHtml([statusNames[entry.estado], category, town, entry.direccion].filter(Boolean).join(" · ")) + "</p>" +
     '<p class="detail-row">' + escapeHtml(coordinates) + "</p>" +
@@ -632,7 +637,8 @@ async function chooseReview(id) {
     '<p class="detail-row">' + escapeHtml(entry.descripcion) + "</p>" +
     productionMarkup({ processes: entry.procesos, materials: entry.materiales, scale: entry.escala_produccion }) +
     '<p class="detail-row">' + escapeHtml(contact) + "</p>" +
-    '<div id="review-media"></div>' +
+    '<details class="review-image-details"><summary>Mostrar imágenes y CV para revisar</summary><p class="field-help">Puede contener material sensible. Si hay alertas, revisá primero la sección Seguridad.</p><div id="review-thumbnail" class="review-thumbnail" hidden></div><div id="review-media"></div></details>' +
+    '<button type="button" class="text-button" data-admin-view="seguridad">Revisar alertas de imágenes en Seguridad</button>' +
     (pending ? '<label for="review-comment">Indicación para el titular si pedís cambios</label>' +
       '<textarea id="review-comment" maxlength="500" rows="2"></textarea>' : "") +
     '<div class="dialog-actions">' +
@@ -739,6 +745,7 @@ function continueAccess() {
   if (accessIntent === "opportunities") { accessDialog.close(); return showOpportunities(); }
   if (accessIntent === "profile") return showEditor();
   if (accessIntent === "rating") return resumeRating();
+  if (accessIntent === "report") { accessDialog.close(); return showPanel(byId("content-report-dialog")); }
   if (accessIntent === "review") return showReview();
   return showAccess();
 }
@@ -778,9 +785,15 @@ byId("draft-photo").addEventListener("change", (event) => {
   event.target.value = "";
   if (!file || !ownerDraft) return;
   void runAction(editorDialog, "editor-message", async () => {
-    ownerPhoto = await backend.upload(await convertirFoto(file));
-    await paintOwnerPhoto();
-    feedback("editor-message", "Guardá el borrador para conservar la foto.");
+    const owner = sessionUser?.id, draft = ownerDraft?.id;
+    try {
+      const image = await convertirFoto(file);
+      if (sessionUser?.id !== owner || ownerDraft?.id !== draft) return;
+      const path = await backend.upload(image, "ficha", byId("image-moderation-consent").checked);
+      if (sessionUser?.id !== owner || ownerDraft?.id !== draft) return;
+      ownerPhoto = path; await paintOwnerPhoto();
+      feedback("editor-message", "Imagen cargada. Revisá su estado y guardá el borrador para conservarla.");
+    } finally { if (sessionUser?.id === owner) await loadOwnImageSafety(); }
   }, "No se pudo subir la foto.");
 });
 

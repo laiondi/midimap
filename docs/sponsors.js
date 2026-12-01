@@ -180,9 +180,14 @@ byId("ad-image").addEventListener("change", (event) => {
   event.target.value = "";
   if (!file) return;
   void sponsorAdminAction(async () => {
-    sponsorPhoto = await backend.upload(await convertirFoto(file, true), "patrocinio");
+    const user = sessionUser?.id, draft = sponsorDraftId;
+    const image = await convertirFoto(file, true);
+    if (sessionUser?.id !== user || !canManage || sponsorDraftId !== draft) return;
+    const path = await backend.upload(image, "patrocinio", byId("ad-image-consent").checked);
+    if (sessionUser?.id !== user || !canManage || sponsorDraftId !== draft) return;
+    sponsorPhoto = path;
     await paintSponsorPhoto();
-    feedback("review-message", "Guardá el anuncio para conservar la imagen.");
+    feedback("review-message", "Imagen cargada. Si tiene alertas, revisala en Seguridad antes de activar el anuncio.");
   }, "No se pudo subir la imagen del anuncio.");
 });
 

@@ -1,0 +1,15 @@
+.safety-list{display:grid;gap:1rem;margin:1rem 0 1.5rem;min-width:0}
+.safety-card{border:1px solid var(--line,#d9d5e5);border-radius:1rem;padding:1rem;background:var(--surface,#fff);min-width:0;overflow-wrap:anywhere}
+.safety-card h3,.safety-card h4{font-size:1rem;margin:0 0 .5rem}
+.safety-card p{margin:.5rem 0}
+.safety-state{font-weight:650;color:#332663}
+.safety-preview{margin:.75rem 0;max-width:24rem}
+.safety-preview img{display:block;width:100%;max-height:18rem;object-fit:contain;border-radius:.6rem}
+.safety-card textarea{display:block;width:100%;margin:.5rem 0 1rem}
+.safety-card .dialog-actions{flex-wrap:wrap}
+.safety-owner-history summary{cursor:pointer;font-weight:600}
+.safety-owner-history{margin-top:1rem}
+.review-image-details{margin:1rem 0;padding:.8rem;border:1px solid var(--line,#d9d5e5);border-radius:.8rem}
+.review-image-details summary{cursor:pointer;font-weight:600}
+#admin-seguridad .community-heading label{min-width:13rem}
+@media(max-width:600px){#admin-seguridad .community-heading{display:block}.safety-card{padding:.85rem}.safety-card .dialog-actions{align-items:stretch;flex-direction:column}.safety-card .dialog-actions .button{width:100%}}

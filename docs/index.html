@@ -12,20 +12,22 @@
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="media.css?v=2.6.0">
   <link rel="stylesheet" href="styles.css?v=2.6.0-cv-galeria">
+  <link rel="stylesheet" href="security.css?v=2.7.0">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="data.js?v=2.5-pwa-1"></script>
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js"></script>
-  <script defer src="backend.js?v=2.6.0-cv-galeria"></script>
+  <script defer src="backend.js?v=2.7.0-moderacion"></script>
   <script defer src="profile-media.js?v=2.6.0"></script>
-  <script defer src="app.js?v=2.6.0-cv-galeria"></script>
+  <script defer src="app.js?v=2.7.0-moderacion"></script>
   <script defer src="ratings.js?v=2.2"></script>
-  <script defer src="sponsors.js?v=2.3-formularios-1"></script>
+  <script defer src="sponsors.js?v=2.7.0-moderacion"></script>
   <script defer src="manifesto.js?v=2.5-pwa-1"></script>
-  <script defer src="notifications.js?v=2.5.1-cabecera-footer-1"></script>
+  <script defer src="notifications.js?v=2.7.0-moderacion"></script>
   <script defer src="opportunities.js?v=2.5-pwa-1"></script>
-  <script defer src="account.js?v=2.6.0-cv-galeria"></script>
+  <script defer src="security.js?v=2.7.0"></script>
+  <script defer src="account.js?v=2.7.0-moderacion"></script>
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -256,6 +258,7 @@
           <button type="button" data-admin-view="manifesto" aria-pressed="false">Manifiesto</button>
           <button type="button" data-admin-view="oportunidades" aria-pressed="false">Oportunidades <span id="opportunity-requests-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="app" aria-pressed="false">App</button>
+          <button type="button" data-admin-view="seguridad" aria-pressed="false">Seguridad <span id="security-count" class="notification-count" hidden></span></button>
         </div>
         <section id="admin-fichas" aria-label="Gestión de fichas">
           <div class="account-form admin-filter" id="review-filter-control">
@@ -297,6 +300,7 @@
             <div id="ad-preview"></div>
             <input id="ad-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="ad-image-help">
             <p id="ad-image-help" class="field-help">JPG, PNG o WebP de hasta 12 MB. Los PNG y WebP conservan su transparencia. La imagen optimizada debe pesar hasta 1,5 MB.</p>
+            <label class="consent-check"><input id="ad-image-consent" type="checkbox"><span>Autorizo el análisis de esta imagen mediante OpenAI para detectar contenido sexual o violento. Tengo permiso para usarla.</span></label>
             <button id="ad-remove-image" class="text-button" type="button" hidden>Quitar imagen</button>
             <label class="consent-check"><input name="activo" type="checkbox"> Mostrar en el carrusel</label>
             <div class="dialog-actions">
@@ -307,6 +311,17 @@
         </section>
         <section id="admin-oportunidades" aria-label="Gestión de oportunidades" hidden><div class="community-heading"><div><h2>Oportunidades</h2><p class="field-help">Revisá las publicaciones de la comunidad antes de aprobarlas.</p></div><label>Estado<select id="admin-opportunity-status"><option value="en_revision">En revisión</option><option value="">Todas</option><option value="publicada">Publicadas</option><option value="correcciones">Con correcciones</option><option value="cerrada">Cerradas</option><option value="borrador">Borradores</option></select></label></div><div id="admin-opportunity-list" class="opportunity-list"></div></section>
         <section id="admin-app" aria-label="Gestión de Conecta" hidden><h2>MiDi Conecta</h2><p class="field-help">Conecta se abre desde la web y se puede agregar a la pantalla de inicio del teléfono. Las cuentas y las fichas se comparten con el mapa.</p><p><a class="button secondary" href="conecta/" target="_blank" rel="noopener noreferrer">Abrir MiDi Conecta</a></p><h3 class="community-subheading">Reportes de perfiles en Conecta</h3><p class="field-help">Podés revisar los reportes y pausar o eliminar una ficha desde Fichas cuando corresponda.</p><div id="app-reports" class="admin-list"></div></section>
+        <section id="admin-seguridad" aria-label="Seguridad y moderación de imágenes" hidden>
+          <div class="community-heading"><div><h2>Seguridad</h2><p class="field-help">La clasificación automática ayuda a revisar. No garantiza detectar todos los contenidos. Las alertas necesitan una decisión de MiDi.</p></div>
+            <label for="safety-filter">Imágenes<select id="safety-filter"><option value="pendientes">Con alertas o análisis pendiente</option><option value="sin_alertas">Sin alertas, para revisión de ficha</option><option value="aprobada">Aprobadas</option><option value="rechazada">Rechazadas</option><option value="todas">Todas</option></select></label>
+          </div>
+          <p id="safety-demo-note" class="revision-note" hidden>Demostración: los estados son simulados. No se envían imágenes a OpenAI ni se analiza contenido real.</p>
+          <p class="field-help">Se muestran hasta 200 imágenes por filtro. Las vistas previas permanecen ocultas hasta que elijas mostrarlas.</p>
+          <div id="safety-images" class="safety-list"></div>
+          <h3>Reportes de contenido del mapa</h3><div id="safety-reports" class="safety-list"></div>
+          <h3>Publicaciones suspendidas</h3><p class="field-help">La suspensión retira la ficha, cierra sus oportunidades y desactiva Conecta. Al rehabilitar la cuenta no se vuelve a publicar automáticamente.</p>
+          <div id="safety-restrictions" class="safety-list"></div>
+        </section>
         <section id="admin-manifesto" aria-label="Edición del manifiesto" hidden>
           <h2>Manifiesto público</h2>
           <p class="field-help">Editá el texto que se muestra en la pestaña Manifiesto. Los cambios aparecen en la web cuando los publicás.</p>
@@ -428,6 +443,12 @@
     </div>
   </dialog>
 
+  <dialog id="content-report-dialog" class="modal" aria-labelledby="content-report-title">
+    <div class="modal-inner"><form method="dialog" class="modal-close"><button class="icon-button" aria-label="Cerrar reporte" type="submit">×</button></form>
+      <h2 id="content-report-title">Reportar contenido</h2><p id="content-report-profile"></p>
+      <form id="content-report-form" class="account-form"><label for="content-report-note">Motivo del reporte</label><textarea id="content-report-note" minlength="5" maxlength="1000" rows="4" required></textarea><p class="field-help">Describí el problema sin adjuntar ni reenviar contenido sensible. MiDi revisará el reporte; denunciar una ficha no la retira automáticamente.</p><p id="content-report-message" class="inline-feedback" role="status" hidden></p><button type="submit" class="button primary">Enviar reporte</button></form>
+    </div>
+  </dialog>
   <dialog id="editor-dialog" class="modal workspace-dialog" aria-labelledby="editor-title">
     <div class="modal-inner">
       <form method="dialog" class="modal-close">
@@ -489,6 +510,12 @@
             </div>
           </details>
 
+          <section class="editor-section" aria-labelledby="image-safety-title">
+            <h3 id="image-safety-title">Revisión de imágenes</h3>
+            <p class="field-help">Portadas y galerías deben ser aptas para este directorio profesional. Se analizan mediante OpenAI antes de publicarse. Los casos dudosos los revisa MiDi. No se envía el CV a este análisis.</p>
+            <label class="consent-check"><input id="image-moderation-consent" type="checkbox"><span>Autorizo ese análisis y confirmo que tengo permiso para usar las imágenes que subo.</span></label>
+            <details class="safety-owner-history"><summary>Estado y revisión de mis imágenes</summary><button id="safety-owner-refresh" class="text-button" type="button">Actualizar estados</button><div id="safety-owner-images" class="safety-list"></div></details>
+          </section>
           <section class="editor-section photo-section" aria-labelledby="photo-title">
             <h3 id="photo-title">Foto de portada · opcional</h3>
             <div id="owner-photo-slot"></div>

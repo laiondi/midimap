@@ -6,6 +6,7 @@
   const sync=()=>{button.hidden=installed();};
   window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();pending=event;sync();});
   window.addEventListener('appinstalled',()=>{pending=null;sync();if(dialog.open)dialog.close();});
+  document.getElementById('settings-install')?.addEventListener('click',()=>{const settings=document.getElementById('account-settings-dialog');if(settings.open)settings.close();button.click();});
   button.addEventListener('click',async()=>{
     if(pending){const event=pending;pending=null;try{await event.prompt();await event.userChoice;}catch{/* El menú del navegador sigue disponible. */}sync();return;}
     const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

@@ -1,6 +1,7 @@
-import '../profile-media.js?v=2.6.0';
-import {categories,towns} from './labels.mjs?v=2.6.0';
-import {types,escapeHtml as html,contacts,validConfig,messageOf,swipeDirection,RequestGuard} from './core.mjs?v=2.6.0';
+import '../profile-fields.js?v=2.8.0';
+import '../profile-media.js?v=2.8.0';
+import {categories,towns} from './labels.mjs?v=2.8.0';
+import {types,escapeHtml as html,contacts,validConfig,messageOf,swipeDirection,RequestGuard} from './core.mjs?v=2.8.0';
 
 const $=id=>document.getElementById(id),guard=new RequestGuard();
 const state={session:null,context:null,ready:false,busy:false,view:'discover',rows:[],connections:[],feedLoading:false,connectionsLoading:false,filters:{categoria:'',localidad:'',tipo:''},email:'',reported:null};
@@ -9,10 +10,32 @@ const label=(list,key)=>list[key]||key||'';
 const online=()=>navigator.onLine!==false;
 function message(text='',error=true){$('message').textContent=text;$('message').hidden=!text;$('message').classList.toggle('error',error);$('message').setAttribute('role',error?'alert':'status');}
 function empty(title,text,actions=''){return `<div class="empty"><h2>${html(title)}</h2><p class="muted">${html(text)}</p>${actions}</div>`;}
-function profile(p,{swipe=false,withContacts=false,own=false}={}){
+function profile(p,{swipe=false,withContacts=false,own=false,expanded=false}={}){
   const initials=p.nombre?.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('')||'MiDi';
-  return `<article class="profile-card${swipe?' swipe':''}"${swipe?' id="swipe-card"':''}><div class="photo" data-photo="${html(p.foto_ruta||'')}"><span class="initials" aria-hidden="true">${html(initials)}</span></div><div class="profile-copy"><span class="type">${html(types[p.tipo_perfil]||'Perfil creativo')}</span><h2>${html(p.nombre)}</h2><p class="location">${html(label(categories,p.categoria))} · ${html(label(towns,p.localidad))}</p><p class="services">${html(p.servicios)}</p><p class="description">${html(p.descripcion)}</p>${withContacts||own?`<div class="profile-media" data-profile-media="${html(p.id)}" aria-live="polite"></div>`:""}${withContacts?`<div class="contact-links">${contacts(p).map(([text,url])=>`<a class="button secondary" href="${html(url)}"${url.startsWith('https:')?' target="_blank" rel="noopener noreferrer"':''}>${html(text)}</a>`).join('')}</div>`:''}${!own&&!swipe?`<button class="button text" type="button" data-report="${html(p.id)}">Reportar o bloquear</button>`:''}</div></article>`;
+  const compact=(swipe||own)&&!expanded;
+  const tools=Array.isArray(p.herramientas)?p.herramientas:[];
+  const equipment=tools.length?`<div class="conecta-tools" aria-label="Herramientas y máquinas">${tools.slice(0,compact?3:20).map(t=>`<span>${html(t)}</span>`).join('')}${compact&&tools.length>3?`<span>+${tools.length-3}</span>`:''}</div>`:'';
+  const controls=compact?`<div class="card-toolbar">${own?'<button class="card-control" type="button" data-open-account>Mi cuenta</button>':'<button class="card-control" type="button" data-open-filters>Filtros</button><button class="card-control" type="button" data-action="reload" aria-label="Actualizar perfiles">↻</button>'}</div>`:'';
+  return `<article class="profile-card${swipe?' swipe':''}${compact?' screen-card':''}"${swipe?' id="swipe-card"':''}>
+    <div class="photo" data-photo="${html(p.foto_ruta||'')}"><span class="initials" aria-hidden="true">${html(initials)}</span>${controls}</div>
+    <div class="profile-copy"><span class="type">${html(types[p.tipo_perfil]||'Perfil creativo')}</span><h2>${html(p.nombre)}</h2><p class="location">${html(label(categories,p.categoria))} · ${html(label(towns,p.localidad))}</p><p class="services">${html(p.servicios)}</p><p class="description${compact?' compact-description':''}">${html(p.descripcion)}</p>${equipment}
+    ${!compact&&(withContacts||own||expanded)?`<div class="profile-media" data-profile-media="${html(p.id)}" aria-live="polite"></div>`:''}
+    ${!compact&&p.cuit?`<p class="small"><strong>CUIT:</strong> ${html(MidiProfileFields.formatCuit(p.cuit))}</p>`:''}
+    ${withContacts&&!compact?`<div class="contact-links">${contacts(p).map(([text,url])=>`<a class="button secondary" href="${html(url)}"${url.startsWith('https:')?' target="_blank" rel="noopener noreferrer"':''}>${html(text)}</a>`).join('')}</div>`:''}
+    ${compact?`<div class="card-detail-actions"><button class="button text" type="button" data-profile-details="${html(p.id)}">Ver ficha completa</button>${!own?`<button class="button text" type="button" data-report="${html(p.id)}" aria-label="Reportar o bloquear este perfil">Reportar</button>`:''}</div>`:''}
+    ${!own&&!swipe&&!compact?`<button class="button text" type="button" data-report="${html(p.id)}">Reportar o bloquear</button>`:''}
+    ${swipe?'<div class="swipe-actions"><button class="button secondary" id="pass" type="button">Pasar</button><button class="button primary" id="interest" type="button">Me interesa</button></div>':''}
+    </div></article>`;
 }
+function openProfileDetails(id){
+  const own=state.context?.ficha?.id===id;
+  const connection=state.connections.find(c=>c.ficha.id===id)?.ficha;
+  const p=own?state.context.ficha:connection||state.rows.find(row=>row.id===id);
+  if(!p)return;
+  $('profile-detail-body').innerHTML=profile(p,{own,withContacts:!!connection,expanded:true});
+  $('profile-details-dialog').showModal();void paintPhotos();void paintMedia();
+}
+
 function setButtons(){for(const b of document.querySelectorAll('#workspace button,#login button,#gate button,#report-dialog button')){if(b.matches('.logout,.close,[data-close]'))continue;b.disabled=state.busy||!online();}for(const b of document.querySelectorAll('#tabs button'))b.disabled=state.busy;}
 function paint(){
   $('loading').hidden=state.ready;
@@ -22,8 +45,10 @@ function paint(){
   $('gate').hidden=!state.ready||!state.session||!!state.context?.ficha;
   const usable=state.ready&&!!state.context?.ficha;
   $('workspace').hidden=!usable;$('tabs').hidden=!usable;
+  document.body.classList.toggle('is-workspace',usable);document.body.dataset.currentView=state.view;
+  document.body.dataset.hasCard=String(usable&&state.view==='discover'&&!!state.rows[0]&&!!state.context.matching_activo&&!state.feedLoading);
   $('offline').hidden=online();
-  if(!usable){$('cards').replaceChildren();$('connections').replaceChildren();$('my-profile').replaceChildren();$('session-email').textContent='';for(const id of ['report-dialog','match-dialog'])if($(id).open)$(id).close();setButtons();return;}
+  if(!usable){$('cards').replaceChildren();$('connections').replaceChildren();$('my-profile').replaceChildren();$('session-email').textContent='';for(const id of ['report-dialog','match-dialog','profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();setButtons();return;}
   if(!state.context.matching_activo||!online()){$('cards').replaceChildren();$('connections').replaceChildren();}
   for(const v of ['discover','connections','profile'])$(v+'-view').hidden=state.view!==v;
   for(const b of document.querySelectorAll('[data-view]')){if(b.dataset.view===state.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
@@ -34,7 +59,7 @@ function paint(){
   if(state.view==='discover'&&state.context.matching_activo){
     if(!online())$('cards').innerHTML=empty('Volvemos cuando haya conexión.','Necesitás internet para explorar y guardar tus decisiones.');
     else if(state.feedLoading)$('cards').innerHTML='<div class="empty"><div class="loader"></div><p>Cargando perfiles…</p></div>';
-    else if(state.rows[0])$('cards').innerHTML=profile(state.rows[0],{swipe:true})+`<div class="swipe-actions"><button class="button secondary" id="pass" type="button">Pasar</button><button class="button primary" id="interest" type="button">Me interesa</button></div><p class="hint">Deslizá a la izquierda para pasar o a la derecha para conectar.</p><button class="button text report-button" type="button" data-report="${html(state.rows[0].id)}">Reportar o bloquear este perfil</button>`;
+    else if(state.rows[0])$('cards').innerHTML=profile(state.rows[0],{swipe:true});
     else $('cards').innerHTML=empty('Estás al día.','No hay otros perfiles activos para estos filtros. Cada persona tiene que activar su participación en Conecta.','<button class="button primary" data-action="reload" type="button">Actualizar perfiles</button><button class="button secondary" data-action="reset" type="button">Volver a ver perfiles que pasé</button>');
   }
   if(state.view==='connections'){
@@ -58,7 +83,7 @@ async function paintPhotos(){
 }
 async function paintMedia(){
   const valid=guard.next('media');
-  const rows=[state.context?.ficha,...state.connections.map(c=>c.ficha)].filter(Boolean);
+  const rows=[state.context?.ficha,...state.rows,...state.connections.map(c=>c.ficha)].filter(Boolean);
   const targets=[...document.querySelectorAll('[data-profile-media]')];
   await Promise.all(targets.map(async el=>{
     const p=rows.find(p=>p.id===el.dataset.profileMedia);if(!p)return;
@@ -87,7 +112,7 @@ async function paintMedia(){
 }
 function adoptSession(session){
   const changed=(state.session?.user.id||null)!==(session?.user.id||null);guard.setUser(session?.user.id||null);state.session=session;
-  if(changed){if(session)state.ready=false;state.context=null;state.rows=[];state.connections=[];state.busy=false;state.view='discover';state.reported=null;$('session-email').textContent='';$('code-destination').textContent='';$('match-description').textContent='';$('report-name').textContent='';$('reason').value='';$('code').value='';photoUrls.clear();mediaUrls.clear();state.filters={categoria:'',localidad:'',tipo:''};$('filters').reset();for(const id of ['report-dialog','match-dialog'])if($(id).open)$(id).close();}
+  if(changed){if(session)state.ready=false;state.context=null;state.rows=[];state.connections=[];state.busy=false;state.view='discover';state.reported=null;$('session-email').textContent='';$('code-destination').textContent='';$('match-description').textContent='';$('report-name').textContent='';$('reason').value='';$('code').value='';photoUrls.clear();mediaUrls.clear();state.filters={categoria:'',localidad:'',tipo:''};$('filters').reset();for(const id of ['report-dialog','match-dialog','profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();}
   if(!session){state.ready=true;state.context=null;state.rows=[];state.connections=[];}
   paint();
 }
@@ -116,7 +141,7 @@ async function loadConnections(){
   finally{if(valid()){state.connectionsLoading=false;paint();}}
 }
 async function loadView(){if(!state.context?.matching_activo||!online())return;if(state.view==='discover')await loadFeed();else if(state.view==='connections')await loadConnections();}
-function go(view){if(!['discover','connections','profile'].includes(view)||state.busy)return;state.view=view;message();paint();$('content').focus();void loadView();}
+function go(view){if(!['discover','connections','profile'].includes(view)||state.busy)return;for(const id of ['profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();state.view=view;message();paint();$('content').focus();void loadView();}
 async function run(action,{report=false}={}){
   if(state.busy)return;const valid=guard.next('action');state.busy=true;message();if(report)$('report-error').hidden=true;setButtons();
   try{await action(valid);}catch(e){if(valid()){const text=messageOf(e);if(report){$('report-error').textContent=text;$('report-error').hidden=false;}else message(text);}}
@@ -139,8 +164,8 @@ $('email-form').addEventListener('submit',event=>{event.preventDefault();state.e
 $('code-form').addEventListener('submit',event=>{event.preventDefault();void run(async valid=>{const r=await client.auth.verifyOtp({email:state.email,token:$('code').value.trim(),type:'email'});if(r.error)throw r.error;if(!valid())return;$('code').value='';await refresh();});});
 $('change-email').addEventListener('click',()=>{$('code-form').hidden=true;$('email-form').hidden=false;$('code').value='';message();$('email').focus();});
 for(const b of document.querySelectorAll('.logout'))b.addEventListener('click',()=>{void(async()=>{guard.invalidate();state.rows=[];state.connections=[];state.context=null;photoUrls.clear();mediaUrls.clear();paint();try{const r=await client.auth.signOut({scope:'local'});if(r.error)throw r.error;adoptSession(null);$('code-form').hidden=true;$('email-form').hidden=false;$('email').value='';$('code').value='';message();}catch(e){message(messageOf(e));await refresh();}})();});
-$('filters').addEventListener('submit',event=>{event.preventDefault();state.filters={categoria:$('filter-category').value,localidad:$('filter-town').value,tipo:$('filter-type').value};$('filters').querySelector('details').open=false;message();void loadFeed();});
-$('clear-filters').addEventListener('click',()=>{$('filters').reset();state.filters={categoria:'',localidad:'',tipo:''};void loadFeed();});
+$('filters').addEventListener('submit',event=>{event.preventDefault();state.filters={categoria:$('filter-category').value,localidad:$('filter-town').value,tipo:$('filter-type').value};$('filters').querySelector('details').open=false;$('filters-dialog').close();message();void loadFeed();});
+$('clear-filters').addEventListener('click',()=>{$('filters').reset();state.filters={categoria:'',localidad:'',tipo:''};$('filters-dialog').close();void loadFeed();});
 for(const id of ['activate','toggle-participation'])$(id).addEventListener('click',()=>{void toggleParticipation();});
 for(const id of ['refresh','gate-refresh'])$(id).addEventListener('click',()=>{message();void refresh();});
 $('report-form').addEventListener('submit',event=>{event.preventDefault();void report(false);});$('block-only').addEventListener('click',()=>{void report(true);});
@@ -160,3 +185,11 @@ function init(){
   if(online())void refresh();else{state.ready=true;paint();}
 }
 if(document.readyState==='complete')init();else document.addEventListener('DOMContentLoaded',init,{once:true});
+
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button||state.busy)return;
+  if(button.dataset.profileDetails)openProfileDetails(button.dataset.profileDetails);
+  if(button.hasAttribute('data-open-filters')){$('filters').querySelector('details').open=true;$('filters-dialog').showModal();}
+  if(button.hasAttribute('data-open-account'))$('account-settings-dialog').showModal();
+});
+$('profile-details-dialog').addEventListener('close',()=>{$('profile-detail-body').replaceChildren();});

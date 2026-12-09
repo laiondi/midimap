@@ -4,12 +4,12 @@ const fichaFields = [
   "id", "titular", "version", "estado", "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion",
   "web", "correo_publico", "whatsapp", "direccion", "latitud", "longitud", "foto_ruta", "cv_ruta", "galeria_rutas",
   "telefono", "red_social", "procesos", "materiales", "escala_produccion",
-  "acepta_publicar", "nota_revision", "actualizada",
+  "acepta_publicar", "nota_revision", "actualizada", "cuit", "publicar_cuit", "herramientas",
 ].join(",");
 const publicFields = [
   "id", "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion", "web",
   "correo_publico", "whatsapp", "direccion", "latitud", "longitud", "foto_ruta", "cv_ruta", "galeria_rutas",
-  "telefono", "red_social", "procesos", "materiales", "escala_produccion",
+  "telefono", "red_social", "procesos", "materiales", "escala_produccion", "cuit", "herramientas",
 ].join(",");
 const sponsorFields = "id,version,titulo,texto,enlace,imagen_ruta,orden,activo";
 
@@ -54,6 +54,8 @@ function enlazarFicha(row, photoUrl = "", rating = null) {
     email: row.correo_publico,
     whatsapp: row.whatsapp,
     phone: row.telefono,
+    cuit: row.cuit || "",
+    tools: Array.isArray(row.herramientas) ? row.herramientas : [],
     processes: row.procesos,
     materials: row.materiales,
     scale: row.escala_produccion,
@@ -371,11 +373,11 @@ function backendDemo() {
   function demoCommunity() {
     const account=current(), s=read();
     const ficha=account && session!=="admin" ? Object.values(s.published).find(r=>r.titular===account.id) : null;
-    return {ficha:ficha || null,puede_publicar:!!ficha && ["empresa","estudio","taller","espacio"].includes(ficha.tipo_perfil),matching_activo:false};
+    return {ficha:ficha || null,puede_publicar:!!ficha,matching_activo:false};
   }
   function requireCommunity(publishing=false) {
     const c=demoCommunity();
-    if (!c.ficha || (publishing && !c.puede_publicar)) throw Error(publishing ? "Necesitás una ficha aprobada de organización para publicar." : "Necesitás una ficha aprobada para ver las oportunidades.");
+    if (!c.ficha || (publishing && !c.puede_publicar)) throw Error(publishing ? "Necesitás una ficha aprobada para publicar." : "Necesitás una ficha aprobada para ver las oportunidades.");
     return c;
   }
   function demoOpportunityNotifications() {
@@ -534,7 +536,10 @@ function backendDemo() {
       const gallery = model.galeria_rutas ?? before?.galeria_rutas ?? [];
       if (!Array.isArray(gallery) || gallery.length > 4 || new Set(gallery).size !== gallery.length) throw Error("La galería admite hasta 4 imágenes diferentes.");
       const row = {
-        ...model, tipo_perfil: profileType, cv_ruta: profileType === "profesional" ? (Object.hasOwn(model, "cv_ruta") ? model.cv_ruta : before?.cv_ruta ?? null) : null,
+        ...model, cuit: Object.hasOwn(model,"cuit") ? MidiProfileFields.cuit(model.cuit) || null : before?.cuit || null,
+        publicar_cuit: Object.hasOwn(model,"publicar_cuit") ? model.publicar_cuit === true : before?.publicar_cuit === true,
+        herramientas: Object.hasOwn(model,"herramientas") ? MidiProfileFields.tools(model.herramientas) : [...(before?.herramientas || [])],
+        tipo_perfil: profileType, cv_ruta: profileType === "profesional" ? (Object.hasOwn(model, "cv_ruta") ? model.cv_ruta : before?.cv_ruta ?? null) : null,
         galeria_rutas: [...gallery], id: before?.id || crypto.randomUUID(),
         titular, version: version + 1, estado: before?.estado === "correcciones" ? "correcciones" : "borrador",
         nota_revision: before?.nota_revision || null, actualizada: new Date().toISOString(),
@@ -579,7 +584,7 @@ function backendDemo() {
         }
         row.estado = approved ? "publicada" : "correcciones";
         row.nota_revision = approved ? null : note;
-        if (approved) storage.published[row.id] = structuredClone(row);
+        if (approved) storage.published[row.id] = { ...structuredClone(row), cuit: row.publicar_cuit ? row.cuit : null };
       }, draft.titular);
     },
     rate: async (id, score, hired) => {

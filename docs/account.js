@@ -11,7 +11,7 @@ const editorForm = byId("draft-form");
 const ownerFields = [
   "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion", "web", "correo_publico",
   "whatsapp", "telefono", "red_social", "procesos", "materiales", "escala_produccion",
-  "direccion", "latitud", "longitud",
+  "direccion", "latitud", "longitud", "cuit",
 ];
 const statusNames = {
   borrador: "Borrador", en_revision: "En revisión", correcciones: "Con correcciones",
@@ -260,6 +260,10 @@ function ownerModel() {
   if (categories[model.categoria]?.group !== "produccion") {
     model.procesos = model.materiales = model.escala_produccion = "";
   }
+  model.cuit = MidiProfileFields.cuit(model.cuit);
+  model.publicar_cuit = byId("draft-public-cuit").checked;
+  commitToolInput();
+  model.herramientas = MidiProfileFields.tools(ownerTools);
   model.latitud = model.latitud ? Number(model.latitud) : null;
   model.longitud = model.longitud ? Number(model.longitud) : null;
   model.acepta_publicar = byId("draft-consent").checked;
@@ -312,6 +316,9 @@ function fillOwnerForm() {
   editorForm.reset();
   for (const field of ownerFields) editorForm.elements.namedItem(field).value = ownerDraft?.[field] ?? (field === "tipo_perfil" ? "profesional" : "");
   byId("draft-consent").checked = Boolean(ownerDraft?.acepta_publicar);
+  byId("draft-public-cuit").checked = Boolean(ownerDraft?.publicar_cuit);
+  setOwnerTools(ownerDraft?.herramientas || []);
+  fillOwnerLocation();
   select(".location-details", editorForm).open = Boolean(ownerDraft?.direccion || ownerDraft?.latitud);
   updateProductionFields();
   updateMediaControls();
@@ -636,6 +643,8 @@ async function chooseReview(id) {
     '<p class="detail-row"><strong>' + escapeHtml(entry.servicios) + "</strong></p>" +
     '<p class="detail-row">' + escapeHtml(entry.descripcion) + "</p>" +
     productionMarkup({ processes: entry.procesos, materials: entry.materiales, scale: entry.escala_produccion }) +
+    equipmentMarkup(entry.herramientas || [], false) +
+    (entry.cuit ? '<p class="detail-row"><strong>CUIT:</strong> ' + escapeHtml(MidiProfileFields.formatCuit(entry.cuit)) + (entry.publicar_cuit ? " · Publicar con la ficha" : " · Solo titular y MiDi") + "</p>" : "") +
     '<p class="detail-row">' + escapeHtml(contact) + "</p>" +
     '<details class="review-image-details"><summary>Mostrar imágenes y CV para revisar</summary><p class="field-help">Puede contener material sensible. Si hay alertas, revisá primero la sección Seguridad.</p><div id="review-thumbnail" class="review-thumbnail" hidden></div><div id="review-media"></div></details>' +
     '<button type="button" class="text-button" data-admin-view="seguridad">Revisar alertas de imágenes en Seguridad</button>' +

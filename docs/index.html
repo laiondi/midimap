@@ -10,24 +10,26 @@
   <link rel="icon" href="assets/midi-simbolo.webp" type="image/webp">
   <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="media.css?v=2.6.0">
-  <link rel="stylesheet" href="styles.css?v=2.6.0-cv-galeria">
-  <link rel="stylesheet" href="security.css?v=2.7.0">
+  <link rel="stylesheet" href="media.css?v=2.8.0">
+  <link rel="stylesheet" href="styles.css?v=2.8.0">
+  <link rel="stylesheet" href="security.css?v=2.8.0">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
-  <script defer src="data.js?v=2.5-pwa-1"></script>
+  <script defer src="data.js?v=2.8.0"></script>
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js"></script>
-  <script defer src="backend.js?v=2.7.0-moderacion"></script>
-  <script defer src="profile-media.js?v=2.6.0"></script>
-  <script defer src="app.js?v=2.7.0-moderacion"></script>
-  <script defer src="ratings.js?v=2.2"></script>
-  <script defer src="sponsors.js?v=2.7.0-moderacion"></script>
-  <script defer src="manifesto.js?v=2.5-pwa-1"></script>
-  <script defer src="notifications.js?v=2.7.0-moderacion"></script>
-  <script defer src="opportunities.js?v=2.5-pwa-1"></script>
-  <script defer src="security.js?v=2.7.0"></script>
-  <script defer src="account.js?v=2.7.0-moderacion"></script>
+  <script defer src="backend.js?v=2.8.0"></script>
+  <script defer src="profile-media.js?v=2.8.0"></script>
+  <script defer src="profile-fields.js?v=2.8.0"></script>
+  <script defer src="app.js?v=2.8.0"></script>
+  <script defer src="ratings.js?v=2.8.0"></script>
+  <script defer src="sponsors.js?v=2.8.0"></script>
+  <script defer src="manifesto.js?v=2.8.0"></script>
+  <script defer src="notifications.js?v=2.8.0"></script>
+  <script defer src="opportunities.js?v=2.8.0"></script>
+  <script defer src="security.js?v=2.8.0"></script>
+  <script defer src="profile-editor.js?v=2.8.0"></script>
+  <script defer src="account.js?v=2.8.0"></script>
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -133,6 +135,7 @@
         <select id="town"><option value="">Toda Misiones</option></select>
         <svg class="icon chevron" aria-hidden="true"><use href="#i-down"></use></svg>
       </div>
+      <div class="tool-filter-control"><label class="sr-only" for="tool-filter">Herramienta o máquina</label><input type="search" id="tool-filter" list="public-tools" placeholder="Herramienta o máquina" maxlength="80"><datalist id="public-tools"></datalist></div>
       <div class="view-switch" role="group" aria-label="Vista del directorio">
         <button type="button" data-view="map" aria-pressed="true"><svg class="icon"><use href="#i-map"></use></svg>Mapa</button>
         <button type="button" data-view="list" aria-pressed="false"><svg class="icon"><use href="#i-list"></use></svg>Lista</button>
@@ -172,7 +175,7 @@
           <button class="map-button recenter" type="button" data-map="fit" aria-label="Ajustar mapa a los resultados" title="Ajustar vista"><svg class="icon"><use href="#i-locate"></use></svg></button>
         </div>
         <div class="map-foot">
-          <span class="map-hint">Ubicaciones aproximadas</span>
+          <span class="map-hint">Puntos de cada ficha · sin coordenadas, referencia por localidad</span>
           <div class="map-attribution">
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
             <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer" title="Cartografía general de respaldo">Natural Earth</a>
@@ -462,13 +465,17 @@
         <fieldset id="draft-fields">
           <label for="draft-type">Tipo de perfil <span class="field-meta required">Obligatorio</span></label>
           <select id="draft-type" name="tipo_perfil" required><option value="profesional">Profesional independiente</option><option value="estudio">Estudio</option><option value="empresa">Empresa</option><option value="taller">Taller</option><option value="espacio">Espacio u organización</option></select>
-          <p class="field-help">Los estudios, empresas, talleres y espacios con ficha aprobada pueden publicar oportunidades. El cambio de tipo se revisa junto con tu ficha.</p>
+          <p class="field-help">Todos los tipos de perfil, incluidos profesionales independientes, pueden ofrecer oportunidades cuando su ficha está aprobada. El cambio de tipo se revisa junto con tu ficha.</p>
           <label for="draft-name">Nombre del emprendimiento <span class="field-meta required">Obligatorio</span></label>
           <input id="draft-name" name="nombre" maxlength="70" autocomplete="organization" placeholder="Ej. Estudio del río" minlength="2" required>
           <div class="form-row">
             <div><label for="draft-category">Rama o rubro <span class="field-meta required">Obligatorio</span></label><select id="draft-category" name="categoria" required></select></div>
             <div><label for="draft-town">Localidad <span class="field-meta required">Obligatorio</span></label><select id="draft-town" name="localidad" required></select></div>
           </div>
+          <label for="draft-cuit">CUIT <span class="field-meta">Opcional</span></label>
+          <input id="draft-cuit" name="cuit" type="text" inputmode="numeric" maxlength="15" placeholder="11 dígitos, con o sin guiones" aria-describedby="cuit-help">
+          <p id="cuit-help" class="field-help">Se comprueban el formato y el dígito verificador. No equivale a verificar la identidad ni la situación fiscal.</p>
+          <label class="consent-check"><input id="draft-public-cuit" name="publicar_cuit" type="checkbox"><span>Mostrar CUIT en mi ficha pública cuando se apruebe la revisión.</span></label>
           <label for="draft-services"><span id="draft-services-label">Servicios que ofrecés</span> <span class="field-meta required">Obligatorio</span></label>
           <input id="draft-services" name="servicios" maxlength="160" placeholder="Ej. Diseño de mobiliario a medida" minlength="5" required>
           <div id="production-fields" class="production-fields" hidden>
@@ -479,6 +486,12 @@
               <div><label for="draft-scale">Escala de producción <span class="field-meta">Opcional</span></label><input id="draft-scale" name="escala_produccion" maxlength="90" placeholder="Ej. Piezas únicas y series cortas"></div>
             </div>
           </div>
+          <section class="tools-editor" aria-labelledby="tools-title">
+            <h3 id="tools-title">Herramientas y máquinas</h3>
+            <p id="tools-help" class="field-help">Opcional. Agregá marca y modelo, uno por etiqueta. Ej.: Creality Ender 3, Bambu Lab P1S, Singer Heavy Duty 4423 u Overlock. Podés escribir una nueva o elegir una sugerencia.</p>
+            <div class="tool-add-row"><label class="sr-only" for="draft-tool">Herramienta o máquina</label><input id="draft-tool" type="text" list="public-tools" maxlength="80" placeholder="Marca, modelo o tipo de herramienta" aria-describedby="tools-help"><button id="add-tool" class="button secondary" type="button">Agregar</button></div>
+            <ul id="owner-tools" class="equipment-tags" aria-label="Herramientas de tu ficha"></ul><p id="tools-status" class="field-help" role="status"></p>
+          </section>
           <label for="draft-description">Descripción <span class="field-meta required">Obligatorio · mínimo 20 caracteres</span></label>
           <textarea id="draft-description" name="descripcion" maxlength="1200" rows="3" placeholder="Contá qué tipo de trabajos hacés y cómo te pueden consultar." minlength="20" required></textarea>
 
@@ -501,9 +514,13 @@
 
           <details class="location-details">
             <summary>Ubicación comercial exacta (opcional)</summary>
-            <p class="field-help">Con la localidad alcanza para ubicar la ficha. Si querés señalar un espacio comercial, podés indicar dirección y coordenadas.</p>
+            <p class="field-help">Indicá la calle y elegí el punto de tu espacio de trabajo. El pin que guardes se hará público al aprobar la ficha. Si dejás solo la localidad, se indicará una ubicación aproximada.</p>
             <label for="draft-address">Dirección comercial <span class="field-meta">Opcional</span></label>
             <input id="draft-address" name="direccion" maxlength="150" autocomplete="street-address">
+            <div class="location-actions"><button id="find-address" type="button" class="button secondary">Buscar dirección</button><button id="use-my-location" type="button" class="button secondary">Usar mi ubicación</button><button id="clear-location" type="button" class="text-button">Quitar punto exacto</button></div>
+            <p id="location-status" class="field-help" role="status">Tocá el mapa o arrastrá el pin para señalar el lugar.</p><div id="location-results" class="location-results"></div>
+            <div id="owner-location-map" class="owner-location-map" aria-label="Mapa para elegir la ubicación de tu ficha"></div>
+            <p class="field-help location-source">Búsqueda de direcciones: <a href="https://www.argentina.gob.ar/georef" target="_blank" rel="noopener noreferrer">Servicio Georef</a>. Confirmá la posición sugerida en el mapa.</p>
             <div class="form-row">
               <div><label for="draft-lat">Latitud <span class="field-meta">Opcional · completá ambas coordenadas</span></label><input id="draft-lat" name="latitud" type="number" step="any" min="-28.4" max="-25.3" placeholder="-27.37"></div>
               <div><label for="draft-lon">Longitud <span class="field-meta">Opcional · completá ambas coordenadas</span></label><input id="draft-lon" name="longitud" type="number" step="any" min="-56.3" max="-53.3" placeholder="-55.90"></div>

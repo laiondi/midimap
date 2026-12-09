@@ -42,7 +42,7 @@ let catalog = [];
 let catalogLoading = true;
 let catalogProblem = "";
 const saved = new Set(loadList(storageKeys.saved).filter((id) => typeof id === "string"));
-const state = { section: "explore", view: "map", group: "all", category: "", town: "", query: "" };
+const state = { section: "explore", view: "map", group: "all", category: "", town: "", query: "", tool: "" };
 let displayed = [];
 let activeProfile = null;
 let highlightedProfiles = [];
@@ -56,17 +56,18 @@ function visibleProfiles() {
     if (state.group !== "all" && state.group !== category.group && state.group !== profile.category) return false;
     if (state.category && state.category !== profile.category) return false;
     if (state.town && state.town !== profile.town) return false;
+    if (state.tool && (!MidiProfileFields.toolKey(state.tool) || !(profile.tools || []).some(tool => MidiProfileFields.toolKey(tool).includes(MidiProfileFields.toolKey(state.tool))))) return false;
     if (!terms.length) return true;
     const index = normalize([
       profile.name, profile.services, profile.description, profile.address, towns[profile.town].label,
-      category.label, profile.processes, profile.materials, profile.scale, ...profile.tags,
+      category.label, profile.processes, profile.materials, profile.scale, ...(profile.tools || []), ...profile.tags,
     ].filter(Boolean).join(" "));
     return terms.every((term) => index.includes(term));
   });
 }
 
 function hasFilters() {
-  return Boolean(state.group !== "all" || state.town || state.query.trim());
+  return Boolean(state.group !== "all" || state.category || state.town || state.query.trim() || state.tool);
 }
 
 function categoryStyle(category) {
@@ -188,7 +189,8 @@ function updateSave(profile) {
 }
 
 function resetFilters() {
-  state.query = state.town = state.category = "";
+  state.query = state.town = state.category = state.tool = "";
+  byId("tool-filter").value = "";
   state.group = "all";
   searchInput.value = townSelect.value = "";
   updateCategoryOptions();
@@ -382,6 +384,8 @@ function openProfile(profile) {
       <p class="profile-description">${description}</p>
       <div id="profile-media" class="profile-media" aria-live="polite"></div>
       ${productionMarkup(profile)}
+      ${equipmentMarkup(profile.tools || [])}
+      ${profile.cuit ? `<p class="profile-fiscal"><strong>CUIT:</strong> ${escapeHtml(MidiProfileFields.formatCuit(profile.cuit))}</p>` : ""}
       ${tags}
       <div class="profile-actions">
         ${urlButton}${socialButton}${emailButton}${callButton}${whatsappButton}
@@ -449,7 +453,7 @@ function viewProfileOnMap(profile) {
   }
   profileDialog.close();
   setView("map");
-  map.stop().setView(pointOf(profile), Math.max(14, map.getZoom()), { animate: false });
+  map.stop().setView(pointOf(profile), Math.max(profile.point ? 17 : 12, map.getZoom()), { animate: false });
   const marker = pins.find((entry) => entry.profiles.includes(profile))?.marker;
   if (marker) {
     marker.getElement()?.focus({ preventScroll: true });
@@ -743,15 +747,16 @@ function drawStreetMap() {
 }
 
 function groupPins(profiles) {
-  const groups = [];
+  const groups = new Map();
   for (const profile of profiles) {
     const point = pointOf(profile);
-    const pixel = map.project(point);
-    const group = groups.find((candidate) => candidate.pixel.distanceTo(pixel) < 38);
-    if (group) group.profiles.push(profile);
-    else groups.push({ point, pixel, profiles: [profile] });
+    // Nunca agrupar dos direcciones cercanas. Solo puntos idénticos o referencias de localidad.
+    const precise = Array.isArray(profile.point) && profile.point.every(Number.isFinite);
+    const key = precise ? "exact:" + point.join(",") : "town:" + profile.town;
+    if (!groups.has(key)) groups.set(key, { point, profiles: [], precise });
+    groups.get(key).profiles.push(profile);
   }
-  return groups;
+  return [...groups.values()];
 }
 
 function townPopup(profiles, title) {
@@ -773,19 +778,19 @@ function townPopup(profiles, title) {
 function renderPins() {
   if (!map || !Number.isFinite(map.getZoom()) || state.view !== "map" || !["explore", "saved"].includes(state.section)) return;
   markerLayer.clearLayers();
-  pins = groupPins(displayed).map(({ point, profiles }) => {
+  pins = groupPins(displayed).map(({ point, profiles, precise }) => {
     const first = profiles[0];
     const grouped = profiles.length > 1;
     const singleTown = profiles.every((profile) => profile.town === first.town);
     const townName = towns[first.town].label;
     const category = categories[first.category];
-    const title = grouped ? `${countText(profiles.length)} en ${singleTown ? townName : "esta zona"}` : first.name;
+    const title = precise ? (grouped ? `${countText(profiles.length)} en el mismo punto` : first.name) : `${countText(profiles.length)} con ubicación por localidad en ${townName}`;
     const mark = grouped ? profiles.length : icon(category.icon);
     const nearbyTowns = [...new Set(profiles.map((profile) => towns[profile.town].label.replace("Leandro N. ", "")))];
     const label = displayed.length > 1 && map.getZoom() < 9.75 && nearbyTowns.length <= 2
       ? `<span class="pin-label">${escapeHtml(nearbyTowns.join(" y "))}</span>`
       : "";
-    const className = grouped ? "map-marker city-marker" : "map-marker";
+    const className = (grouped ? "map-marker city-marker" : "map-marker") + (precise ? "" : " map-marker--approximate");
     const marker = L.marker(point, {
       icon: L.divIcon({
         className, iconSize: [34, 36], iconAnchor: [17, 35], popupAnchor: [0, -35], tooltipAnchor: [0, -16],
@@ -798,10 +803,10 @@ function renderPins() {
     marker.on("mouseover focus", () => setHighlight(profiles.map((profile) => profile.id)));
     marker.on("mouseout blur", () => setHighlight([]));
     if (grouped) {
-      marker.bindPopup(townPopup(profiles, singleTown ? townName : "Perfiles en esta zona"), { className: "town-popup" });
+      marker.bindPopup(townPopup(profiles, precise ? "Perfiles en el mismo punto" : townName + " · ubicación por localidad"), { className: "town-popup" });
     } else {
       const tooltip = document.createElement("span");
-      tooltip.textContent = first.name;
+      tooltip.textContent = first.name + (precise ? (first.address ? " · " + first.address : "") : " · Ubicación por localidad");
       marker.bindTooltip(tooltip, { direction: "top", offset: [0, -16], className: "place-tooltip" });
       marker.on("click", () => openProfile(first));
     }
@@ -848,7 +853,7 @@ function positionPinLabels() {
 function fitMap() {
   if (!map || state.view !== "map") return;
   map.closePopup();
-  const options = { animate: false, paddingTopLeft: [37, 33], paddingBottomRight: [44, 37], maxZoom: state.town ? 14 : 9.5 };
+  const options = { animate: false, paddingTopLeft: [37, 33], paddingBottomRight: [44, 37], maxZoom: state.town || displayed.length === 1 ? 17 : 14 };
   if (displayed.length && (hasFilters() || state.section === "saved")) {
     map.fitBounds(L.latLngBounds(displayed.map(pointOf)), options);
   } else if (state.town) {

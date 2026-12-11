@@ -20,7 +20,6 @@ function profile(p,{swipe=false,withContacts=false,own=false,expanded=false}={})
     <div class="photo" data-photo="${html(p.foto_ruta||'')}"><span class="initials" aria-hidden="true">${html(initials)}</span>${controls}</div>
     <div class="profile-copy"><span class="type">${html(types[p.tipo_perfil]||'Perfil creativo')}</span><h2>${html(p.nombre)}</h2><p class="location">${html(label(categories,p.categoria))} · ${html(label(towns,p.localidad))}</p><p class="services">${html(p.servicios)}</p><p class="description${compact?' compact-description':''}">${html(p.descripcion)}</p>${equipment}
     ${!compact&&(withContacts||own||expanded)?`<div class="profile-media" data-profile-media="${html(p.id)}" aria-live="polite"></div>`:''}
-    ${!compact&&p.cuit?`<p class="small"><strong>CUIT:</strong> ${html(MidiProfileFields.formatCuit(p.cuit))}</p>`:''}
     ${withContacts&&!compact?`<div class="contact-links">${contacts(p).map(([text,url])=>`<a class="button secondary" href="${html(url)}"${url.startsWith('https:')?' target="_blank" rel="noopener noreferrer"':''}>${html(text)}</a>`).join('')}</div>`:''}
     ${compact?`<div class="card-detail-actions"><button class="button text" type="button" data-profile-details="${html(p.id)}">Ver ficha completa</button>${!own?`<button class="button text" type="button" data-report="${html(p.id)}" aria-label="Reportar o bloquear este perfil">Reportar</button>`:''}</div>`:''}
     ${!own&&!swipe&&!compact?`<button class="button text" type="button" data-report="${html(p.id)}">Reportar o bloquear</button>`:''}

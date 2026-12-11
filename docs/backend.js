@@ -4,12 +4,12 @@ const fichaFields = [
   "id", "titular", "version", "estado", "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion",
   "web", "correo_publico", "whatsapp", "direccion", "latitud", "longitud", "foto_ruta", "cv_ruta", "galeria_rutas",
   "telefono", "red_social", "procesos", "materiales", "escala_produccion",
-  "acepta_publicar", "nota_revision", "actualizada", "cuit", "publicar_cuit", "herramientas",
+  "acepta_publicar", "nota_revision", "actualizada", "herramientas",
 ].join(",");
 const publicFields = [
   "id", "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion", "web",
   "correo_publico", "whatsapp", "direccion", "latitud", "longitud", "foto_ruta", "cv_ruta", "galeria_rutas",
-  "telefono", "red_social", "procesos", "materiales", "escala_produccion", "cuit", "herramientas",
+  "telefono", "red_social", "procesos", "materiales", "escala_produccion", "herramientas",
 ].join(",");
 const sponsorFields = "id,version,titulo,texto,enlace,imagen_ruta,orden,activo";
 
@@ -54,7 +54,6 @@ function enlazarFicha(row, photoUrl = "", rating = null) {
     email: row.correo_publico,
     whatsapp: row.whatsapp,
     phone: row.telefono,
-    cuit: row.cuit || "",
     tools: Array.isArray(row.herramientas) ? row.herramientas : [],
     processes: row.procesos,
     materials: row.materiales,
@@ -535,9 +534,11 @@ function backendDemo() {
       if (model.cv_ruta && profileType !== "profesional") throw Error("El CV está disponible solo para profesionales independientes.");
       const gallery = model.galeria_rutas ?? before?.galeria_rutas ?? [];
       if (!Array.isArray(gallery) || gallery.length > 4 || new Set(gallery).size !== gallery.length) throw Error("La galería admite hasta 4 imágenes diferentes.");
+      const cleanModel = { ...model };
+      delete cleanModel.cuit;
+      delete cleanModel.publicar_cuit;
       const row = {
-        ...model, cuit: Object.hasOwn(model,"cuit") ? MidiProfileFields.cuit(model.cuit) || null : before?.cuit || null,
-        publicar_cuit: Object.hasOwn(model,"publicar_cuit") ? model.publicar_cuit === true : before?.publicar_cuit === true,
+        ...cleanModel,
         herramientas: Object.hasOwn(model,"herramientas") ? MidiProfileFields.tools(model.herramientas) : [...(before?.herramientas || [])],
         tipo_perfil: profileType, cv_ruta: profileType === "profesional" ? (Object.hasOwn(model, "cv_ruta") ? model.cv_ruta : before?.cv_ruta ?? null) : null,
         galeria_rutas: [...gallery], id: before?.id || crypto.randomUUID(),
@@ -584,7 +585,7 @@ function backendDemo() {
         }
         row.estado = approved ? "publicada" : "correcciones";
         row.nota_revision = approved ? null : note;
-        if (approved) storage.published[row.id] = { ...structuredClone(row), cuit: row.publicar_cuit ? row.cuit : null };
+        if (approved) storage.published[row.id] = structuredClone(row);
       }, draft.titular);
     },
     rate: async (id, score, hired) => {

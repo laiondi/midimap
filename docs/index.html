@@ -10,26 +10,26 @@
   <link rel="icon" href="assets/midi-simbolo.webp" type="image/webp">
   <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="media.css?v=2.8.0">
-  <link rel="stylesheet" href="styles.css?v=2.8.0">
-  <link rel="stylesheet" href="security.css?v=2.8.0">
+  <link rel="stylesheet" href="media.css?v=2.8.1">
+  <link rel="stylesheet" href="styles.css?v=2.8.1">
+  <link rel="stylesheet" href="security.css?v=2.8.1">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
-  <script defer src="data.js?v=2.8.0"></script>
+  <script defer src="data.js?v=2.8.1"></script>
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js"></script>
-  <script defer src="backend.js?v=2.8.0"></script>
-  <script defer src="profile-media.js?v=2.8.0"></script>
-  <script defer src="profile-fields.js?v=2.8.0"></script>
-  <script defer src="app.js?v=2.8.0"></script>
-  <script defer src="ratings.js?v=2.8.0"></script>
-  <script defer src="sponsors.js?v=2.8.0"></script>
-  <script defer src="manifesto.js?v=2.8.0"></script>
-  <script defer src="notifications.js?v=2.8.0"></script>
-  <script defer src="opportunities.js?v=2.8.0"></script>
-  <script defer src="security.js?v=2.8.0"></script>
-  <script defer src="profile-editor.js?v=2.8.0"></script>
-  <script defer src="account.js?v=2.8.0"></script>
+  <script defer src="backend.js?v=2.8.1"></script>
+  <script defer src="profile-media.js?v=2.8.1"></script>
+  <script defer src="profile-fields.js?v=2.8.1"></script>
+  <script defer src="app.js?v=2.8.1"></script>
+  <script defer src="ratings.js?v=2.8.1"></script>
+  <script defer src="sponsors.js?v=2.8.1"></script>
+  <script defer src="manifesto.js?v=2.8.1"></script>
+  <script defer src="notifications.js?v=2.8.1"></script>
+  <script defer src="opportunities.js?v=2.8.1"></script>
+  <script defer src="security.js?v=2.8.1"></script>
+  <script defer src="profile-editor.js?v=2.8.1"></script>
+  <script defer src="account.js?v=2.8.1"></script>
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -452,7 +452,7 @@
       <form id="content-report-form" class="account-form"><label for="content-report-note">Motivo del reporte</label><textarea id="content-report-note" minlength="5" maxlength="1000" rows="4" required></textarea><p class="field-help">Describí el problema sin adjuntar ni reenviar contenido sensible. MiDi revisará el reporte; denunciar una ficha no la retira automáticamente.</p><p id="content-report-message" class="inline-feedback" role="status" hidden></p><button type="submit" class="button primary">Enviar reporte</button></form>
     </div>
   </dialog>
-  <dialog id="editor-dialog" class="modal workspace-dialog" aria-labelledby="editor-title">
+  <dialog id="editor-dialog" class="modal workspace-dialog" aria-labelledby="editor-title" data-protect-edits>
     <div class="modal-inner">
       <form method="dialog" class="modal-close">
         <button class="icon-button" type="submit" aria-label="Cerrar Mi ficha"><svg class="icon"><use href="#i-close"></use></svg></button>
@@ -472,10 +472,6 @@
             <div><label for="draft-category">Rama o rubro <span class="field-meta required">Obligatorio</span></label><select id="draft-category" name="categoria" required></select></div>
             <div><label for="draft-town">Localidad <span class="field-meta required">Obligatorio</span></label><select id="draft-town" name="localidad" required></select></div>
           </div>
-          <label for="draft-cuit">CUIT <span class="field-meta">Opcional</span></label>
-          <input id="draft-cuit" name="cuit" type="text" inputmode="numeric" maxlength="15" placeholder="11 dígitos, con o sin guiones" aria-describedby="cuit-help">
-          <p id="cuit-help" class="field-help">Se comprueban el formato y el dígito verificador. No equivale a verificar la identidad ni la situación fiscal.</p>
-          <label class="consent-check"><input id="draft-public-cuit" name="publicar_cuit" type="checkbox"><span>Mostrar CUIT en mi ficha pública cuando se apruebe la revisión.</span></label>
           <label for="draft-services"><span id="draft-services-label">Servicios que ofrecés</span> <span class="field-meta required">Obligatorio</span></label>
           <input id="draft-services" name="servicios" maxlength="160" placeholder="Ej. Diseño de mobiliario a medida" minlength="5" required>
           <div id="production-fields" class="production-fields" hidden>

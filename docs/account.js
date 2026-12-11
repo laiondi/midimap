@@ -11,7 +11,7 @@ const editorForm = byId("draft-form");
 const ownerFields = [
   "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion", "web", "correo_publico",
   "whatsapp", "telefono", "red_social", "procesos", "materiales", "escala_produccion",
-  "direccion", "latitud", "longitud", "cuit",
+  "direccion", "latitud", "longitud",
 ];
 const statusNames = {
   borrador: "Borrador", en_revision: "En revisión", correcciones: "Con correcciones",
@@ -37,6 +37,45 @@ let sessionVersion = 0;
 let lastSessionApplied = 0;
 let catalogVersion = 0;
 const busyPanels = new Set();
+let ownerEditorBaseline = null;
+
+function ownerEditorSnapshot() {
+  return JSON.stringify({
+    fields: ownerFields.map((field) => editorForm.elements.namedItem(field).value),
+    consent: byId("draft-consent").checked,
+    tools: ownerTools,
+    pendingTool: byId("draft-tool").value,
+    photo: ownerPhoto,
+    gallery: ownerGallery,
+    cv: ownerCv,
+  });
+}
+
+function hasUnsavedOwnerChanges() {
+  return editorDialog.open && ownerEditorBaseline !== null
+    && ownerEditorSnapshot() !== ownerEditorBaseline;
+}
+
+function canCloseOwnerEditor() {
+  if (busyPanels.has(editorDialog)) {
+    feedback("editor-message", "Esperá a que termine la operación antes de cerrar la ficha.");
+    return false;
+  }
+  return !hasUnsavedOwnerChanges()
+    || confirm("¿Cerrar la ficha y descartar los cambios sin guardar? Para seguir completándola, elegí Cancelar.");
+}
+
+select('form[method="dialog"]', editorDialog).addEventListener("submit", (event) => {
+  if (!canCloseOwnerEditor()) event.preventDefault();
+});
+editorDialog.addEventListener("cancel", (event) => {
+  if (!canCloseOwnerEditor()) event.preventDefault();
+});
+window.addEventListener("beforeunload", (event) => {
+  if (!hasUnsavedOwnerChanges() && !(editorDialog.open && busyPanels.has(editorDialog))) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
 
 function feedback(id, message = "", error = false) {
   const element = byId(id);
@@ -260,8 +299,6 @@ function ownerModel() {
   if (categories[model.categoria]?.group !== "produccion") {
     model.procesos = model.materiales = model.escala_produccion = "";
   }
-  model.cuit = MidiProfileFields.cuit(model.cuit);
-  model.publicar_cuit = byId("draft-public-cuit").checked;
   commitToolInput();
   model.herramientas = MidiProfileFields.tools(ownerTools);
   model.latitud = model.latitud ? Number(model.latitud) : null;
@@ -316,12 +353,12 @@ function fillOwnerForm() {
   editorForm.reset();
   for (const field of ownerFields) editorForm.elements.namedItem(field).value = ownerDraft?.[field] ?? (field === "tipo_perfil" ? "profesional" : "");
   byId("draft-consent").checked = Boolean(ownerDraft?.acepta_publicar);
-  byId("draft-public-cuit").checked = Boolean(ownerDraft?.publicar_cuit);
   setOwnerTools(ownerDraft?.herramientas || []);
   fillOwnerLocation();
   select(".location-details", editorForm).open = Boolean(ownerDraft?.direccion || ownerDraft?.latitud);
   updateProductionFields();
   updateMediaControls();
+  ownerEditorBaseline = ownerEditorSnapshot();
 }
 
 async function paintOwnerPhoto() {
@@ -347,6 +384,7 @@ async function showEditor() {
     await showAccess("profile");
     return;
   }
+  ownerEditorBaseline = ownerEditorSnapshot();
   showPanel(editorDialog);
   const ownerId = sessionUser.id;
   await runAction(editorDialog, "editor-message", async () => {
@@ -644,7 +682,6 @@ async function chooseReview(id) {
     '<p class="detail-row">' + escapeHtml(entry.descripcion) + "</p>" +
     productionMarkup({ processes: entry.procesos, materials: entry.materiales, scale: entry.escala_produccion }) +
     equipmentMarkup(entry.herramientas || [], false) +
-    (entry.cuit ? '<p class="detail-row"><strong>CUIT:</strong> ' + escapeHtml(MidiProfileFields.formatCuit(entry.cuit)) + (entry.publicar_cuit ? " · Publicar con la ficha" : " · Solo titular y MiDi") + "</p>" : "") +
     '<p class="detail-row">' + escapeHtml(contact) + "</p>" +
     '<details class="review-image-details"><summary>Mostrar imágenes y CV para revisar</summary><p class="field-help">Puede contener material sensible. Si hay alertas, revisá primero la sección Seguridad.</p><div id="review-thumbnail" class="review-thumbnail" hidden></div><div id="review-media"></div></details>' +
     '<button type="button" class="text-button" data-admin-view="seguridad">Revisar alertas de imágenes en Seguridad</button>' +
@@ -765,8 +802,9 @@ byId("draft-type").addEventListener("change", () => { updateMediaControls(); voi
 editorForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const sending = event.submitter?.value === "submit";
-  const model = ownerModel();
+  let model;
   try {
+    model = ownerModel();
     isInputValid(model, sending);
   } catch (error) {
     feedback("editor-message", readableError(error, "Revisá los campos indicados."), true);
@@ -779,6 +817,7 @@ editorForm.addEventListener("submit", (event) => {
     ownerDraft = saved;
     ownerGallery = [...(saved.galeria_rutas || [])];
     ownerCv = saved.cv_ruta || "";
+    ownerEditorBaseline = ownerEditorSnapshot();
     if (sending) ownerDraft = await backend.submit(ownerDraft);
     if (sessionUser?.id !== ownerId) return;
     await paintOwnerMedia();

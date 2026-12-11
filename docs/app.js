@@ -385,7 +385,6 @@ function openProfile(profile) {
       <div id="profile-media" class="profile-media" aria-live="polite"></div>
       ${productionMarkup(profile)}
       ${equipmentMarkup(profile.tools || [])}
-      ${profile.cuit ? `<p class="profile-fiscal"><strong>CUIT:</strong> ${escapeHtml(MidiProfileFields.formatCuit(profile.cuit))}</p>` : ""}
       ${tags}
       <div class="profile-actions">
         ${urlButton}${socialButton}${emailButton}${callButton}${whatsappButton}
@@ -479,7 +478,7 @@ function openLinkedProfile() {
 
 for (const dialog of selectAll("dialog")) {
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    if (event.target === dialog && !dialog.hasAttribute("data-protect-edits")) dialog.close();
   });
 }
 

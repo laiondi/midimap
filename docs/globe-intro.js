@@ -200,7 +200,8 @@
       shade.style.top = `${middle.y - radius}px`;
     } catch { /* sin volumen si no se puede medir */ }
   };
-  window.addEventListener("resize", () => { if (!leaving) placeShade(); });
+  // Se recalcula cuando el globo termina de ajustar su tamaño, no antes.
+  globe.on("resize", () => { if (!leaving) placeShade(); });
 
   // Se muestra apenas el estilo está listo, sin esperar los datos del mundo.
   globe.once("style.load", () => {

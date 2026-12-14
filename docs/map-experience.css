@@ -417,3 +417,7 @@ html.conecta-visto .conecta-button::after { display: none; }
   .globe-moon { --orbit-x: 165px; --orbit-y: 42px; left: 50%; top: calc((100% - 200px) / 2); }
   .globe-moon svg { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
 }
+
+/* El espacio de la barra de desplazamiento queda siempre reservado: al abrir una ficha o una
+   ventana, la página no se ensancha y el mapa y el globo no se corren. */
+html { scrollbar-gutter: stable; }

@@ -703,7 +703,10 @@ const map = window.L && typeof mapData !== "undefined" ? L.map("map", {
 
 const markerLayer = map ? L.layerGroup().addTo(map) : null;
 const placeLayer = map ? L.layerGroup().addTo(map) : null;
-const provinceBounds = map ? L.latLngBounds([[-28.17, -56.15], [-25.45, -53.5]]) : null;
+const provinceShape = map ? mapData.provinces.features.find(feature => feature.properties.iso_3166_2 === "AR-N") : null;
+const provinceBounds = map ? (provinceShape ? L.geoJSON(provinceShape).getBounds() : L.latLngBounds([[-28.17, -56.15], [-25.45, -53.5]])) : null;
+let provinceFocusPane = null;
+let provinceOverviewZoom = 8;
 let pins = [];
 const placeNamesBySize = map ? [...mapData.places].sort((a, b) => b[2] - a[2]) : [];
 
@@ -740,6 +743,49 @@ function drawPlaceNames() {
     placed.push({ pixel, halfWidth });
     mapLabel(label, point, "city", placeLayer);
   }
+}
+
+function updateProvinceFocus() {
+  if (!provinceFocusPane) return;
+  // Destacar la provincia en la vista general y despejar la cartografía de detalle.
+  const fadeStart = provinceOverviewZoom + .35;
+  const fadeEnd = provinceOverviewZoom + 2.1;
+  const strength = Math.max(0, Math.min(1, (fadeEnd - map.getZoom()) / (fadeEnd - fadeStart)));
+  provinceFocusPane.style.opacity = String(strength);
+  mapPanel.dataset.provinceFocus = strength === 0 ? "detail" : strength === 1 ? "overview" : "fading";
+}
+
+function drawProvinceFocus() {
+  if (!provinceShape) return;
+  provinceFocusPane = map.createPane("provinceFocus");
+  provinceFocusPane.style.zIndex = "260";
+  provinceFocusPane.style.pointerEvents = "none";
+  provinceFocusPane.classList.add("province-focus-pane");
+  provinceFocusPane.setAttribute("aria-hidden", "true");
+  const rings = provinceShape.geometry.type === "MultiPolygon"
+    ? provinceShape.geometry.coordinates.flat() : provinceShape.geometry.coordinates;
+  const world = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+  const holes = rings.map(ring => ring.map(([lng, lat]) => [lat, lng]));
+  L.polygon([world, ...holes], {
+    pane: "provinceFocus", interactive: false, stroke: false,
+    fillColor: "#f7f6f2", fillOpacity: .62, fillRule: "evenodd",
+  }).addTo(map);
+  L.geoJSON(provinceShape, {
+    pane: "provinceFocus", interactive: false,
+    style: { color: "#fffefa", weight: 8, opacity: .94, fill: false, lineJoin: "round" },
+  }).addTo(map);
+  L.geoJSON(provinceShape, {
+    pane: "provinceFocus", interactive: false,
+    style: { color: "#565fa6", weight: 2.8, opacity: .94, fillColor: "#565fa6", fillOpacity: .09, lineJoin: "round" },
+  }).addTo(map);
+  L.marker(provinceBounds.getCenter(), {
+    pane: "provinceFocus", interactive: false, keyboard: false,
+    icon: L.divIcon({
+      className: "province-label", iconSize: [0, 0], iconAnchor: [0, 0],
+      html: '<span class="province-label-inner"><strong>Misiones</strong><span>Argentina</span></span>',
+    }),
+  }).addTo(map);
+  updateProvinceFocus();
 }
 
 function drawBaseMap() {
@@ -962,8 +1008,10 @@ function fitMap() {
     map.setView(towns[state.town].point, options.maxZoom, { animate: false });
   } else {
     map.fitBounds(provinceBounds, options);
+    provinceOverviewZoom = map.getZoom();
   }
   renderPins();
+  updateProvinceFocus();
 }
 
 function syncMapControls() {
@@ -974,10 +1022,11 @@ function syncMapControls() {
 if (map) {
   drawBaseMap();
   map.getContainer().setAttribute("aria-label", "Mapa de Misiones con calles. Usá las flechas para moverlo, la rueda del mouse o los botones para acercar y alejar. En una pantalla táctil, usá dos dedos para cambiar el zoom.");
-  map.on("zoomend", () => { renderPins(); syncMapControls(); });
+  map.on("zoomend", () => { renderPins(); syncMapControls(); updateProvinceFocus(); });
   map.on("moveend", () => { drawPlaceNames(); positionPinLabels(); });
   fitMap();
   drawStreetMap();
+  drawProvinceFocus();
   syncMapControls();
   let mapSize = map.getSize();
   new ResizeObserver(() => {

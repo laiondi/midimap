@@ -36,6 +36,11 @@
 .map-experience .workspace[data-mode="map"] { position: relative; display: block; height: calc(100svh - var(--map-header)); min-height: 540px; max-height: none; }
 .map-experience .map-panel { position: absolute; inset: 0; height: 100%; min-height: 0; border: 0; border-radius: 0; background: var(--map-bg); }
 .map-experience .map-canvas { background: var(--map-bg); }
+.province-focus-pane { transition: opacity .24s ease; }
+.province-label { border: 0; background: none; pointer-events: none; }
+.province-label-inner { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; min-width: 138px; padding: 9px 16px; border: 1px solid rgb(86 95 166 / .2); border-radius: 16px; background: rgb(255 254 250 / .94); box-shadow: 0 6px 18px rgb(24 17 70 / .09); color: var(--ink); }
+.province-label-inner strong { font: 750 27px/1.12 var(--display); letter-spacing: -.025em; }
+.province-label-inner > span { color: var(--purple); font: 10px/1.3 var(--mono); letter-spacing: .15em; text-transform: uppercase; }
 .map-experience .map-panel::after {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: none;
@@ -202,6 +207,9 @@
   .map-experience .account-actions { margin-left: auto; }
 }
 @media (max-width: 700px) {
+  .province-label-inner { min-width: 116px; padding: 8px 12px; border-radius: 13px; }
+  .province-label-inner strong { font-size: 23px; }
+  .province-label-inner > span { font-size: 8px; }
   .map-experience { --map-header: 120px; }
   .map-experience .header-inner { padding: 8px 12px 0; gap: 4px 10px; }
   .map-experience .header-inner > .brand { padding: 4px 7px; border-radius: 9px; }

@@ -51,6 +51,24 @@
     <button type="button" class="globe-intro-skip">Saltar</button>`;
   (panel.closest(".explorer") || panel).append(intro);
 
+  // Estrellas: la mayoría blancas y algunas con los colores de MiDi.
+  const sky = intro.querySelector(".globe-intro-sky");
+  const starColors = ["#fffefa", "#fffefa", "#fffefa", "#fffefa", "#ffc02b", "#f57097", "#29abe1", "#1ea367"];
+  const stars = document.createDocumentFragment();
+  for (let i = 0; i < (mobile ? 55 : 110); i += 1) {
+    const star = document.createElement("span");
+    const size = Math.random() < 0.12 ? 2.4 : Math.random() < 0.5 ? 1.6 : 1;
+    star.className = "globe-star";
+    star.style.cssText = `left:${(Math.random() * 100).toFixed(2)}%;top:${(Math.random() * 100).toFixed(2)}%;width:${size}px;height:${size}px;background:${starColors[Math.floor(Math.random() * starColors.length)]};--o:${(0.35 + Math.random() * 0.6).toFixed(2)};--t:${(3 + Math.random() * 5).toFixed(1)}s;--d:${(-Math.random() * 8).toFixed(1)}s`;
+    stars.append(star);
+  }
+  const shooting = document.createElement("span");
+  shooting.className = "globe-shooting";
+  const shootingTwo = document.createElement("span");
+  shootingTwo.className = "globe-shooting is-second";
+  stars.append(shooting, shootingTwo);
+  sky.prepend(stars);
+
   let globe;
   let rotating = true;
   let leaving = false;

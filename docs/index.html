@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.20">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.21">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -28,7 +28,7 @@
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="app.js?v=2.9.7"></script>
   <script defer src="ratings.js?v=2.9.7"></script>
-  <script defer src="globe-intro.js?v=2.9.20"></script>
+  <script defer src="globe-intro.js?v=2.9.21"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
   <script defer src="manifesto.js?v=2.8.1"></script>
   <script defer src="notifications.js?v=2.8.1"></script>
@@ -215,12 +215,6 @@
         </div>
         <div id="sponsor-slide" aria-live="off"></div>
       </section>
-      <div class="footer-meta">
-        <button type="button" class="text-button about-link" data-open="about">
-          <svg class="icon"><use href="#i-info"></use></svg> Sobre el mapa y MiDi
-        </button>
-        <p id="connection-note" aria-live="polite"></p>
-      </div>
     </div>
   </main>
 
@@ -372,8 +366,11 @@
   <footer class="site-footer" aria-label="Contacto de MiDi">
     <div class="shell site-footer-inner">
       <div class="footer-identity">
-        <div class="footer-logo"><img src="assets/midi-logo-blanco.webp" width="142" height="63" alt="Misiones Diseña · Parque de Industrias Creativas"></div>
+        <div class="footer-logo"><img src="assets/midi-logo.webp" width="142" height="63" alt="Misiones Diseña · Parque de Industrias Creativas"></div>
         <p>Mapa Creativo de Misiones</p>
+        <button type="button" class="text-button about-link" data-open="about">
+          <svg class="icon"><use href="#i-info"></use></svg> Sobre el mapa y MiDi
+        </button>
       </div>
       <address class="footer-contact">
         <div>
@@ -383,7 +380,7 @@
           <a href="tel:+543765227371" aria-label="Llamar a MiDi: 0376 522-7371"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg><span>0376 522-7371</span></a>
         </div>
       </address>
-      <p class="footer-credit">Powered by <a href="https://laiondi.github.io/laiondesignstudio/" target="_blank" rel="noopener noreferrer">Laion</a></p>
+      <p class="footer-credit"><span id="connection-note" aria-live="polite"></span> Powered by <a href="https://laiondi.github.io/laiondesignstudio/" target="_blank" rel="noopener noreferrer">Laion</a></p>
     </div>
   </footer>
 

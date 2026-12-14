@@ -348,6 +348,26 @@ html.conecta-visto .conecta-button::after { display: none; }
 .globe-intro.is-leaving { opacity: 0; pointer-events: none; }
 .globe-intro-map { position: absolute; inset: 0; opacity: 0; transition: opacity 1s ease; }
 .globe-intro.is-ready .globe-intro-map { opacity: 1; }
+/* Volumen del globo: luz arriba a la izquierda, sombra hacia el borde opuesto y atmósfera. */
+.globe-shade { position: absolute; z-index: 1; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 1s ease;
+  background:
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / .42) 0%, rgb(255 255 255 / .12) 22%, transparent 42%),
+    radial-gradient(circle at 36% 32%, transparent 38%, rgb(32 22 90 / .28) 70%, rgb(15 10 51 / .62) 100%);
+  box-shadow: 0 0 34px 6px rgb(150 140 235 / .38), 0 0 90px 26px rgb(110 96 220 / .22), inset -18px -22px 40px rgb(15 10 51 / .25); }
+.globe-intro.is-ready .globe-shade { opacity: 1; }
+.globe-intro.is-flying .globe-shade { opacity: 0; transition-duration: .9s; }
+/* La luna es el ojo de MiDi: orbita el globo y pasa por detrás en la mitad del recorrido. */
+.globe-intro-map { z-index: 1; }
+.globe-moon { --orbit-x: 300px; --orbit-y: 70px; position: absolute; left: calc(360px + (100% - 360px) / 2); top: 50%; width: 0; height: 0; z-index: 2; opacity: 0; transition: opacity 1s ease .4s; animation: globe-moon-z 24s step-end infinite; }
+.globe-intro.is-ready .globe-moon { opacity: 1; }
+.globe-intro.is-flying .globe-moon { opacity: 0; transition-delay: 0s; }
+.globe-moon-x { animation: globe-moon-x 12s ease-in-out infinite alternate; }
+.globe-moon-y { animation: globe-moon-y 12s ease-in-out infinite alternate; animation-delay: -6s; }
+.globe-moon svg { display: block; width: 46px; height: 46px; margin: -23px 0 0 -23px; filter: drop-shadow(0 0 14px rgb(207 201 230 / .45)); animation: globe-moon-size 24s ease-in-out infinite; }
+@keyframes globe-moon-x { from { transform: translateX(var(--orbit-x)); } to { transform: translateX(calc(var(--orbit-x) * -1)); } }
+@keyframes globe-moon-y { from { transform: translateY(calc(var(--orbit-y) * -1)); } to { transform: translateY(var(--orbit-y)); } }
+@keyframes globe-moon-z { 0% { z-index: 2; } 50% { z-index: 0; } }
+@keyframes globe-moon-size { 0%, 100% { transform: scale(.9); } 25% { transform: scale(1.15); } 75% { transform: scale(.7); } }
 .globe-intro-map .maplibregl-canvas { outline: none; }
 .globe-intro-copy { position: absolute; left: clamp(20px, 5vw, 64px); bottom: clamp(28px, 7vh, 72px); z-index: 2; max-width: 380px; transition: opacity .5s ease, transform .5s ease; }
 .globe-intro.is-flying .globe-intro-copy, .globe-intro.is-flying .globe-intro-skip { opacity: 0; transform: translateY(10px); pointer-events: none; }
@@ -364,7 +384,6 @@ html.conecta-visto .conecta-button::after { display: none; }
 @keyframes globe-pulse { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 .globe-deco { position: absolute; display: block; opacity: .85; animation: globe-float 7s ease-in-out infinite; }
 .globe-deco-bolt { top: 14%; left: 12%; width: 22px; fill: var(--green); }
-.globe-deco-eye { top: 18%; right: 14%; width: 34px; fill: var(--purple); animation-delay: -2s; }
 .globe-deco-heart { bottom: 26%; right: 10%; width: 22px; fill: var(--sky); animation-delay: -4s; }
 .globe-deco-pill { top: 52%; left: 6%; width: 18px; fill: var(--gold); animation-delay: -1s; }
 .globe-deco-dot { width: 8px; height: 8px; border-radius: 50%; }
@@ -378,4 +397,6 @@ html.conecta-visto .conecta-button::after { display: none; }
   .globe-intro-go { width: 100%; }
   .globe-intro-skip { top: 12px; right: 12px; }
   .globe-deco-pill, .dot-a { display: none; }
+  .globe-moon { --orbit-x: 165px; --orbit-y: 42px; left: 50%; top: calc((100% - 200px) / 2); }
+  .globe-moon svg { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
 }

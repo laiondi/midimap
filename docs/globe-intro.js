@@ -27,12 +27,15 @@
   intro.innerHTML = `
     <div class="globe-intro-sky" aria-hidden="true">
       <svg class="globe-deco globe-deco-bolt" viewBox="0 0 24 36"><path d="M15 1 3 20h8l-3 15L21 14h-8l2-13Z"/></svg>
-      <svg class="globe-deco globe-deco-eye" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19"/><path d="M5 20c4-6 9-9 15-9s11 3 15 9c-4 6-9 9-15 9S9 26 5 20Z" fill="#fff"/><circle cx="20" cy="20" r="6" fill="#f08a24"/></svg>
       <svg class="globe-deco globe-deco-heart" viewBox="0 0 24 22"><path d="M12 21S1 14.3 1 7a5.5 5.5 0 0 1 11-1.6A5.5 5.5 0 0 1 23 7c0 7.3-11 14-11 14Z"/></svg>
       <svg class="globe-deco globe-deco-pill" viewBox="0 0 24 44"><rect x="2" y="2" width="20" height="40" rx="10" transform="rotate(35 12 22)"/></svg>
       <span class="globe-deco globe-deco-dot dot-a"></span><span class="globe-deco globe-deco-dot dot-b"></span><span class="globe-deco globe-deco-dot dot-c"></span>
     </div>
     <div class="globe-intro-map" aria-hidden="true"></div>
+    <div class="globe-shade" aria-hidden="true"></div>
+    <div class="globe-moon" aria-hidden="true"><div class="globe-moon-x"><div class="globe-moon-y">
+      <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#565fa6"/><path d="M5 20c4-6 9-9 15-9s11 3 15 9c-4 6-9 9-15 9S9 26 5 20Z" fill="#fff"/><circle cx="20" cy="20" r="6" fill="#f08a24"/></svg>
+    </div></div></div>
     <div class="globe-intro-copy">
       <p class="globe-intro-eyebrow">Mapa creativo de Misiones</p>
       <h2>Diseño y producción, desde el corazón de la selva</h2>
@@ -142,8 +145,36 @@
     lastFrame = time;
     requestAnimationFrame(spin);
   };
+  // Luz y sombra sobre el globo: se mide su radio en pantalla para dibujar el volumen encima.
+  const shade = intro.querySelector(".globe-shade");
+  const placeShade = () => {
+    try {
+      // El globo se ve en perspectiva: el borde es el punto que más se aleja del centro
+      // al avanzar sobre un círculo máximo hacia el este.
+      const center = globe.getCenter();
+      const middle = globe.project(center);
+      const lat = center.lat * Math.PI / 180;
+      let radius = 0;
+      for (let degrees = 1; degrees < 120; degrees += 1) {
+        const d = degrees * Math.PI / 180;
+        const pointLat = Math.asin(Math.sin(lat) * Math.cos(d));
+        const pointLng = center.lng + Math.atan2(Math.sin(d) * Math.cos(lat), Math.cos(d) - Math.sin(lat) * Math.sin(pointLat)) * 180 / Math.PI;
+        const point = globe.project([pointLng, pointLat * 180 / Math.PI]);
+        const distance = Math.hypot(point.x - middle.x, point.y - middle.y);
+        if (!(distance > radius)) break;
+        radius = distance;
+      }
+      if (!radius) return;
+      shade.style.width = shade.style.height = `${2 * radius}px`;
+      shade.style.left = `${middle.x - radius}px`;
+      shade.style.top = `${middle.y - radius}px`;
+    } catch { /* sin volumen si no se puede medir */ }
+  };
+  window.addEventListener("resize", () => { if (!leaving) placeShade(); });
+
   // Se muestra apenas el estilo está listo, sin esperar los datos del mundo.
   globe.once("style.load", () => {
+    placeShade();
     intro.classList.add("is-ready");
     requestAnimationFrame(spin);
   });

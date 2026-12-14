@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.2">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.3">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -26,7 +26,7 @@
   <script defer src="backend.js?v=2.9.2"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
-  <script defer src="app.js?v=2.9.2"></script>
+  <script defer src="app.js?v=2.9.3"></script>
   <script defer src="ratings.js?v=2.8.1"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
   <script defer src="manifesto.js?v=2.8.1"></script>
@@ -77,7 +77,6 @@
   <a class="skip-link" href="#explorar">Ir al explorador</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <button type="button" class="map-menu-button" id="directory-menu" data-directory-toggle aria-controls="directory-panel" aria-expanded="false" aria-label="Abrir directorio"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
       <a class="brand" href="#" aria-label="Misiones Diseña, inicio">
         <img src="assets/midi-marca.webp" width="142" height="63" alt="Misiones Diseña · Parque de Industrias Creativas">
       </a>
@@ -129,13 +128,6 @@
   </section>
 
   <main class="shell explorer" id="explorar" tabindex="-1">
-    <nav class="map-rail" aria-label="Accesos del mapa">
-      <button type="button" data-section="explore" aria-label="Explorar el mapa" aria-current="page" title="Explorar"><svg class="icon" aria-hidden="true"><use href="#i-compass"></use></svg></button>
-      <button type="button" data-directory-toggle aria-controls="directory-panel" aria-expanded="false" aria-label="Abrir directorio" title="Directorio"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg></button>
-      <button type="button" data-section="saved" aria-label="Ver perfiles guardados" title="Guardados"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg></button>
-      <button type="button" data-section="manifesto" aria-label="Leer el manifiesto" title="Manifiesto"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></button>
-      <button type="button" class="rail-about" data-open="about" aria-label="Acerca del mapa" title="Acerca del mapa"><svg class="icon" aria-hidden="true"><use href="#i-message"></use></svg></button>
-    </nav>
     <div class="toolbar">
       <div class="search-control">
         <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
@@ -378,17 +370,15 @@
   <footer class="site-footer" aria-label="Contacto de MiDi">
     <div class="shell site-footer-inner">
       <div class="footer-identity">
-        <p class="footer-brand">MiDi</p>
+        <div class="footer-logo"><img src="assets/midi-marca.webp" width="142" height="63" alt="Misiones Diseña · Parque de Industrias Creativas"></div>
         <p>Mapa Creativo de Misiones</p>
       </div>
       <address class="footer-contact">
         <div>
-          <span class="footer-label">Email</span>
-          <a href="mailto:serviciosmidi@gmail.ar">serviciosmidi@gmail.ar</a>
+          <a href="mailto:serviciosmidi@gmail.ar" aria-label="Enviar un correo a serviciosmidi@gmail.ar"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg><span>serviciosmidi@gmail.ar</span></a>
         </div>
         <div>
-          <span class="footer-label">Teléfono</span>
-          <a href="tel:+543765227371">0376 522-7371</a>
+          <a href="tel:+543765227371" aria-label="Llamar a MiDi: 0376 522-7371"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg><span>0376 522-7371</span></a>
         </div>
       </address>
       <p class="footer-credit">Powered by <a href="https://laiondi.github.io/laiondesignstudio/" target="_blank" rel="noopener noreferrer">Laion</a></p>

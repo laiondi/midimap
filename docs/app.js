@@ -254,7 +254,7 @@ function activateSection(section) {
   const skip = select(".skip-link");
   skip.href = opportunities ? "#opportunities-panel" : managing ? "#management-panel" : manifest ? "#manifesto-panel" : "#explorar";
   skip.textContent = opportunities ? "Ir a Oportunidades" : managing ? "Ir a Gestión" : manifest ? "Ir al manifiesto" : "Ir al explorador";
-  for (const button of selectAll(".header-nav [data-section], .map-rail [data-section]")) {
+  for (const button of selectAll(".header-nav [data-section]")) {
     const current = button.dataset.section === section;
     button.classList.toggle("is-active", current);
     if (current) button.setAttribute("aria-current", "page");
@@ -955,7 +955,7 @@ function fitMap() {
   if (!map || state.view !== "map") return;
   map.closePopup();
   const narrow = map.getSize().x < 700;
-  const options = { animate: false, paddingTopLeft: [narrow ? 24 : 104, narrow ? 185 : 155], paddingBottomRight: [narrow ? 28 : 76, 65], maxZoom: state.town || displayed.length === 1 ? 17 : 14 };
+  const options = { animate: false, paddingTopLeft: [24, narrow ? 185 : 155], paddingBottomRight: [narrow ? 28 : 76, 65], maxZoom: state.town || displayed.length === 1 ? 17 : 14 };
   if (displayed.length && (hasFilters() || state.section === "saved")) {
     map.fitBounds(L.latLngBounds(displayed.map(pointOf)), options);
   } else if (state.town) {

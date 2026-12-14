@@ -39,7 +39,7 @@ function fichaIndividual(data) {
   return Array.isArray(data) ? data[0] : data;
 }
 
-function enlazarFicha(row, photoUrl = "", rating = null) {
+function enlazarFicha(row, photoUrl = "", recommendations = null) {
   if (!Object.hasOwn(towns, row.localidad) || !Object.hasOwn(categories, row.categoria)) return null;
   const point = [row.latitud, row.longitud];
   return {
@@ -61,14 +61,21 @@ function enlazarFicha(row, photoUrl = "", rating = null) {
     processes: row.procesos,
     materials: row.materiales,
     scale: row.escala_produccion,
-    canRate: true,
-    rating: rating ? Number(rating.promedio) : 0,
-    ratingCount: rating?.cantidad || 0,
+    canRecommend: true,
+    ...recommendationFields(recommendations),
     tags: [],
     photoUrl,
     cvPath: row.tipo_perfil === "profesional" ? row.cv_ruta || "" : "",
     galleryPaths: Array.isArray(row.galeria_rutas) ? row.galeria_rutas.slice(0, 4) : [],
   };
+}
+
+// Resumen de recomendaciones: cantidad y fichas que recomiendan, de la más reciente a la más antigua.
+function recommendationFields(summary) {
+  const recommenders = Array.isArray(summary?.recomendantes)
+    ? summary.recomendantes.filter((entry) => entry?.id && entry?.nombre).map((entry) => ({ id: entry.id, name: entry.nombre }))
+    : [];
+  return { recommendationCount: Number(summary?.cantidad) || recommenders.length, recommenders };
 }
 
 function backendSupabase() {
@@ -102,22 +109,26 @@ function backendSupabase() {
     return images;
   }
 
-  async function getRatings(rows) {
+  async function getRecommendations(rows) {
     const summaries = new Map();
-    for (let i = 0; i < rows.length; i += 200) {
-      const ratings = await rpc("calificaciones_visibles", { p_fichas: rows.slice(i, i + 200).map((row) => row.id) });
-      for (const rating of ratings) summaries.set(rating.ficha, rating);
+    try {
+      for (let i = 0; i < rows.length; i += 200) {
+        const entries = await rpc("recomendaciones_visibles", { p_fichas: rows.slice(i, i + 200).map((row) => row.id) });
+        for (const entry of entries || []) summaries.set(entry.ficha, entry);
+      }
+    } catch {
+      // Si la migración de recomendaciones todavía no se ejecutó, el mapa carga igual.
     }
     return summaries;
   }
 
   async function listaPublica() {
     const data = await allRows(() => client.from("fichas_publicadas").select(publicFields).order("nombre").order("id"));
-    const [images, ratings] = await Promise.all([
+    const [images, recommendations] = await Promise.all([
       signedImages(photos, data.map((row) => row.foto_ruta).filter(Boolean)),
-      getRatings(data),
+      getRecommendations(data),
     ]);
-    return data.map((row) => enlazarFicha(row, images.get(row.foto_ruta), ratings.get(row.id))).filter(Boolean);
+    return data.map((row) => enlazarFicha(row, images.get(row.foto_ruta), recommendations.get(row.id))).filter(Boolean);
   }
 
   async function listSponsors(publicOnly) {
@@ -228,7 +239,14 @@ function backendSupabase() {
       p_ficha: draft.id, p_version: draft.version, p_aprobar: approved, p_nota: note || null,
     }),
     remove: (draft) => rpc("eliminar_ficha", { p_ficha: draft.id, p_version: draft.version }),
-    rate: (id, score, hired) => rpc("calificar_ficha", { p_ficha: id, p_puntaje: score, p_contrato: hired }),
+    recommend: (id) => rpc("recomendar_ficha", { p_ficha: id }),
+    unrecommend: (id) => rpc("retirar_recomendacion", { p_ficha: id }),
+    removeRecommendation: (id, recommender) => rpc("eliminar_recomendacion", { p_ficha: id, p_recomendante: recommender }),
+    recommendationState: async () => {
+      if (!(await getUser())) return { mine: null, recommended: [] };
+      const state = await rpc("mis_recomendaciones");
+      return { mine: state?.mi_ficha || null, recommended: Array.isArray(state?.recomendadas) ? state.recomendadas : [] };
+    },
     queue: (status) => allRows(() => {
       const query = client.from("fichas").select(fichaFields).order("actualizada", { ascending: false }).order("id");
       return status ? query.eq("estado", status) : query;
@@ -300,7 +318,7 @@ function backendDemo() {
     }
     return {
       drafts: data?.drafts || {}, published: data?.published || {},
-      examples: data?.examples || structuredClone(sampleDrafts), ratings: data?.ratings || [],
+      examples: data?.examples || structuredClone(sampleDrafts), recommendations: data?.recommendations || [],
       sponsors: data?.sponsors || Object.fromEntries(sampleAds.map((row) => [row.id, { ...row }])),
       manifesto: data?.manifesto || structuredClone(initialManifesto),
       notificationReads: data?.notificationReads || {},
@@ -358,12 +376,24 @@ function backendDemo() {
     write(storage);
     return row;
   }
+  function publishedRows(state) {
+    const rows = new Map();
+    for (const row of Object.values(state.examples)) if (row.estado === "publicada") rows.set(row.id, row);
+    for (const row of Object.values(state.published)) rows.set(row.id, row);
+    return rows;
+  }
   function summaries(state, row) {
-    const scores = state.ratings.filter((rating) => rating.id === row.id);
-    return scores.length ? {
-      promedio: Math.round(10 * scores.reduce((total, rating) => total + rating.score, 0) / scores.length) / 10,
-      cantidad: scores.length,
+    const published = publishedRows(state);
+    const entries = state.recommendations
+      .filter((entry) => entry.id === row.id && published.has(entry.by))
+      .sort((a, b) => b.at.localeCompare(a.at));
+    return entries.length ? {
+      cantidad: entries.length,
+      recomendantes: entries.map((entry) => ({ id: entry.by, nombre: published.get(entry.by).nombre })),
     } : null;
+  }
+  function ownPublished(state, account) {
+    return Object.values(state.published).find((row) => row.titular === account.id) || null;
   }
   function ensureDemoOrganization(role) {
     if (role !== "organizacion") return;
@@ -516,8 +546,7 @@ function backendDemo() {
       const storage = read();
       const examples = initialProfiles.filter((profile) => storage.examples["ejemplo:" + profile.id]?.estado === "publicada")
         .map((profile) => {
-          const rating = summaries(storage, profile);
-          return { ...profile, canRate: true, rating: rating ? Number(rating.promedio) : 0, ratingCount: rating?.cantidad || 0 };
+          return { ...profile, canRecommend: true, ...recommendationFields(summaries(storage, profile)) };
         });
       return [...examples, ...Object.values(storage.published)
         .map((row) => enlazarFicha(row, row.foto_ruta, summaries(storage, row))).filter(Boolean)];
@@ -566,7 +595,7 @@ function backendDemo() {
       delete storage.drafts[titular];
       delete storage.examples[titular];
       delete storage.published[row.id];
-      storage.ratings = storage.ratings.filter((rating) => rating.id !== row.id);
+      storage.recommendations = storage.recommendations.filter((entry) => entry.id !== row.id && entry.by !== row.id);
       write(storage);
     },
     queue: async (status) => {
@@ -591,20 +620,37 @@ function backendDemo() {
         if (approved) storage.published[row.id] = structuredClone(row);
       }, draft.titular);
     },
-    rate: async (id, score, hired) => {
+    recommend: async (id) => {
       const account = requireUser();
       const storage = read();
-      const example = storage.examples["ejemplo:" + id];
-      const published = storage.published[id] || (example?.estado === "publicada" ? example : null);
-      if (!published) throw Error("Esta ficha no está publicada.");
-      if (published.titular === account.id) throw Error("El titular no puede calificar su propia ficha.");
-      if (hired !== true) throw Error("Confirmá que contrataste este servicio.");
-      if (!Number.isInteger(score) || score < 1 || score > 5) throw Error("Elegí entre 1 y 5 estrellas.");
-      if (storage.ratings.some((entry) => entry.id === id && entry.client === account.id)) {
-        throw Error("Ya calificaste esta ficha.");
-      }
-      storage.ratings.push({ id, client: account.id, score, hired: true });
+      const mine = ownPublished(storage, account);
+      if (!mine) throw Error("Para recomendar necesitás tener tu ficha aprobada y publicada en el mapa.");
+      if (mine.id === id) throw Error("No podés recomendar tu propia ficha.");
+      if (!publishedRows(storage).has(id)) throw Error("Esta ficha no está publicada.");
+      if (storage.recommendations.some((entry) => entry.id === id && entry.by === mine.id)) throw Error("Ya recomendaste esta ficha.");
+      storage.recommendations.push({ id, by: mine.id, at: new Date().toISOString() });
       write(storage);
+    },
+    unrecommend: async (id) => {
+      const account = requireUser();
+      const storage = read();
+      const mine = Object.values(storage.drafts).find((row) => row.titular === account.id);
+      storage.recommendations = storage.recommendations.filter((entry) => !(entry.id === id && entry.by === mine?.id));
+      write(storage);
+    },
+    removeRecommendation: async (id, recommender) => {
+      moderation();
+      const storage = read();
+      storage.recommendations = storage.recommendations.filter((entry) => !(entry.id === id && entry.by === recommender));
+      write(storage);
+    },
+    recommendationState: async () => {
+      const account = current();
+      if (!account) return { mine: null, recommended: [] };
+      const storage = read();
+      const mine = ownPublished(storage, account);
+      const own = Object.values(storage.drafts).find((row) => row.titular === account.id);
+      return { mine: mine?.id || null, recommended: storage.recommendations.filter((entry) => entry.by === own?.id).map((entry) => entry.id) };
     },
     publicSponsors: async () => sortedSponsors(read()).filter((row) => row.activo)
       .map((row) => ({ ...row, imageUrl: row.imagen_ruta })),

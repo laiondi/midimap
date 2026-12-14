@@ -187,6 +187,7 @@ function placeConectaIntro(){
 }
 function showConectaIntro(){
   if(conectaSeen()||document.querySelector(".conecta-intro"))return;
+  if(document.querySelector("dialog[open]")){setTimeout(showConectaIntro,4000);return;}
   const intro=document.createElement("div");intro.className="conecta-intro";intro.setAttribute("role","dialog");intro.setAttribute("aria-label","Nuevo: MiDi Conecta");intro.hidden=true;
   intro.innerHTML='<button type="button" class="icon-button conecta-intro-close" aria-label="Cerrar aviso"><svg class="icon"><use href="#i-close"></use></svg></button><strong>Nuevo: MiDi Conecta</strong><p>Deslizá perfiles del ecosistema creativo y conectá con quien también quiera trabajar con vos.</p><div class="dialog-actions"><button type="button" class="button primary conecta-intro-more">Ver cómo funciona</button></div>';
   intro.querySelector(".conecta-intro-close").addEventListener("click",markConectaSeen);

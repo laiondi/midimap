@@ -317,3 +317,28 @@ html.conecta-visto .conecta-button::after { display: none; }
 #app-download-dialog .conecta-steps li { align-items: center; }
 #app-download-dialog p.conecta-lead { margin-block: 8px 0; }
 #app-download-dialog #app-download-status { font-size: 13px; line-height: 1.5; margin-block: 12px 0; }
+
+/* Recomendaciones entre fichas (reemplazan las estrellas). */
+.recommend-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; background: #fde8ef; color: #8c2350; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.recommend-badge .icon { width: 12px; height: 12px; fill: currentColor; }
+.profile-recommendations { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.recommend-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
+.recommend-head h3 { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 16px; }
+.recommend-head h3 .icon { width: 17px; height: 17px; color: var(--pink); fill: var(--pink); }
+.recommend-button { min-height: 40px; padding-inline: 12px; }
+.recommend-button .icon { width: 16px; height: 16px; color: var(--pink); }
+.recommend-button.is-recommended { background: #fde8ef; border-color: #f6bfd2; color: #8c2350; }
+.recommend-button.is-recommended .icon { fill: var(--pink); }
+.profile-recommendations p.recommend-lead { margin: 8px 0 0; color: var(--ink); font-size: 14px; line-height: 1.4; }
+.recommender-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.recommender-list li { display: inline-flex; align-items: center; border-radius: 999px; background: var(--lavender); }
+.recommender-chip { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font-size: 13px; font-weight: 650; text-decoration: underline; text-decoration-color: rgb(24 17 70 / .25); text-underline-offset: 3px; }
+.recommender-chip:hover { text-decoration-color: currentColor; }
+.recommender-remove { width: 28px; height: 28px; min-height: 28px; margin-right: 3px; color: #8c2350; }
+.recommender-remove .icon { width: 14px; height: 14px; }
+.recommender-more { margin-top: 8px; font-size: 13px; }
+.recommender-more summary { cursor: pointer; color: var(--purple); font-weight: 650; }
+.profile-recommendations p.recommend-help { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.profile-recommendations .inline-feedback { margin: 10px 0 0; padding: 9px 11px; border-radius: 8px; background: #e7f2e9; color: #27583d; font-size: 13px; line-height: 1.45; }
+.profile-recommendations .inline-feedback.is-error { background: #fcedf1; color: #7f2650; }
+.profile-recommendations .inline-feedback[hidden] { display: none; }

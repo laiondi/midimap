@@ -217,12 +217,12 @@ async function showAccess(intent = "account", clearCode = true) {
   const demo = backend?.mode === "demo";
   byId("demo-access").hidden = !demo || Boolean(sessionUser);
   for (const button of selectAll("[data-demo-login]", accessDialog)) {
-    button.hidden = intent === "rating" && button.dataset.demoLogin !== "cliente";
+    button.hidden = intent === "recommend" && button.dataset.demoLogin !== "titular";
   }
   byId("signed-in-access").hidden = !sessionUser;
   byId("send-code-form").hidden = !backend || demo || Boolean(sessionUser) || Boolean(accessCodeEmail);
   byId("verify-code-form").hidden = !accessCodeEmail || Boolean(sessionUser) || demo;
-  const titles = { opportunities: "Ingresá a Oportunidades", profile: "Sumá tu perfil", rating: "Ingresá para calificar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
+  const titles = { opportunities: "Ingresá a Oportunidades", profile: "Sumá tu perfil", recommend: "Ingresá para recomendar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
   byId("account-title").textContent = sessionUser ? "Tu cuenta" : titles[intent];
   if (!backend) {
     byId("account-help").textContent = "La conexión con Supabase todavía requiere configuración.";
@@ -239,7 +239,7 @@ async function showAccess(intent = "account", clearCode = true) {
       feedback("account-message", "No se pudieron consultar los permisos de la cuenta.", true);
     }
   } else if (demo) {
-    byId("account-help").textContent = intent === "rating" ? "Usá la cuenta de cliente de prueba."
+    byId("account-help").textContent = intent === "recommend" ? "Usá la cuenta de titular de prueba. Para recomendar, su ficha tiene que estar aprobada."
       : "Probá el directorio con cuentas de ejemplo. Los cambios quedan en este navegador.";
   } else if (accessCodeEmail) {
     byId("account-help").textContent = "Te enviamos un código a " + accessCodeEmail + ".";
@@ -729,7 +729,7 @@ async function transitionOwner(action, success, refresh = false) {
 }
 
 function deleteOwner() {
-  if (!ownerDraft || busyPanels.has(editorDialog) || !confirm("¿Eliminar tu ficha y sus calificaciones? Esta acción es definitiva.")) return;
+  if (!ownerDraft || busyPanels.has(editorDialog) || !confirm("¿Eliminar tu ficha y sus recomendaciones? Esta acción es definitiva.")) return;
   return runAction(editorDialog, "editor-message", async () => {
     await backend.remove(ownerDraft);
     ownerDraft = null;
@@ -743,7 +743,7 @@ function deleteOwner() {
 
 function moderateProfile(action, entry = reviewSelection) {
   if (!entry || busyPanels.has(managementPanel)) return;
-  if (action === "remove" && !confirm('¿Eliminar la ficha de "' + (entry.nombre || "emprendimiento sin nombre") + '" y sus calificaciones? Esta acción es definitiva.')) return;
+  if (action === "remove" && !confirm('¿Eliminar la ficha de "' + (entry.nombre || "emprendimiento sin nombre") + '" y sus recomendaciones? Esta acción es definitiva.')) return;
   return runAction(managementPanel, "review-message", async () => {
     await backend[action](entry);
     await Promise.all([renderQueue(), refreshDirectory(), refreshAdminNotifications(false)]);
@@ -790,7 +790,7 @@ function continueAccess() {
   if (canManage) return showReview();
   if (accessIntent === "opportunities") { accessDialog.close(); return showOpportunities(); }
   if (accessIntent === "profile") return showEditor();
-  if (accessIntent === "rating") return resumeRating();
+  if (accessIntent === "recommend") return resumeRecommendation();
   if (accessIntent === "report") { accessDialog.close(); return showPanel(byId("content-report-dialog")); }
   if (accessIntent === "review") return showReview();
   return showAccess();
@@ -877,7 +877,6 @@ const accountActions = {
   withdraw: () => transitionOwner("withdraw", "La ficha volvió a borrador."),
   pause: () => transitionOwner("pause", "Ficha pausada y retirada del mapa.", true),
   "delete-profile": deleteOwner,
-  "rate-profile": (button) => showRating(button.dataset.rateId),
   "admin-pause": () => moderateProfile("pause"),
   "admin-delete": () => moderateProfile("remove"),
   "remove-photo": () => {
@@ -911,7 +910,7 @@ document.addEventListener("click", (event) => {
     void runAction(accessDialog, "account-message", async () => {
       await backend.loginDemo(demoLogin);
       await refreshSession();
-      if (demoLogin === "admin" && accessIntent !== "rating") await showReview();
+      if (demoLogin === "admin" && accessIntent !== "recommend") await showReview();
       else await continueAccess();
     }, "No se pudo iniciar la demostración.");
   }

@@ -116,7 +116,7 @@ function cardMarkup(profile) {
         <span class="card-category"><i class="category-dot"></i>${category.label}</span>
         <span class="card-title">${escapeHtml(profile.name)}</span>
         <span class="card-service">${escapeHtml(profile.services)}</span>
-        <span class="card-facts">${locationLabel(profile)}${profile.ratingCount ? ratingMarkup(profile) : ""}</span>
+        <span class="card-facts">${locationLabel(profile)}${recommendationBadge(profile)}</span>
       </span>
     </button>
     ${saveButton(profile, "card-save")}
@@ -437,8 +437,7 @@ function openProfile(profile) {
         ${map ? `<button type="button" class="button secondary" data-show-on-map>${icon("pin")} Ver en el mapa</button>` : ""}
         <button type="button" class="button secondary" data-copy>Copiar enlace</button>
       </div>
-      ${profile.canRate ? `<section class="profile-ratings" aria-label="Calificaciones">${ratingMarkup(profile)}
-        <button type="button" class="text-button" data-account="rate-profile" data-rate-id="${profile.id}">Calificar un servicio</button></section>` : ""}
+      ${profile.canRecommend ? recommendationSection(profile) : ""}
       ${backend ? `<button type="button" class="text-button" data-report-content="${escapeHtml(profile.id)}">Reportar contenido de esta ficha</button>` : ""}
       ${profile.credit ? `<p class="profile-credit">${escapeHtml(profile.credit)}</p>` : ""}
       ${profile.demo ? '<p class="profile-credit">Imagen ilustrativa.</p>' : ""}
@@ -447,6 +446,7 @@ function openProfile(profile) {
   if (!profileDialog.open) profileDialog.showModal();
   profileDialog.scrollTop = 0;
   void paintPublicMedia(profile);
+  if (profile.canRecommend) void paintRecommendationControls(profile);
   applyHighlight();
 }
 

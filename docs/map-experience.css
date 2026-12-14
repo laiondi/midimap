@@ -10,18 +10,19 @@
   --map-header: 82px;
 }
 .map-experience:has(#explorar:not([hidden])) { background: var(--map-bg); }
-.map-experience .site-header { background: var(--map-bg); color: var(--map-text); position: relative; z-index: 30; }
+.map-experience .site-header { background: var(--ink); color: var(--white); position: relative; z-index: 30; box-shadow: 0 2px 10px rgb(24 17 70 / .18); }
+.map-experience .site-header :focus-visible { outline-color: var(--gold); }
 .map-experience .header-inner { width: 100%; max-width: none; min-height: var(--map-header); padding: 8px 24px; display: flex; align-items: center; gap: 22px; }
-.map-experience .header-inner > .brand { padding: 6px 10px; border-radius: 12px; background: var(--white); flex: 0 0 auto; }
+.map-experience .header-inner > .brand { padding: 4px 0; border-radius: 8px; background: none; flex: 0 0 auto; }
 .map-experience .header-inner > .brand img { width: 118px; height: auto; }
-.map-experience .brand-context { font: 9px/1.6 var(--mono); letter-spacing: .09em; color: var(--map-muted); max-width: 104px; }
+.map-experience .brand-context { font: 9px/1.6 var(--mono); letter-spacing: .09em; color: #cfc9e6; max-width: 104px; }
 .map-experience .header-nav { margin-right: auto; gap: 8px; }
-.map-experience .nav-button { color: var(--map-muted); font-size: 13px; min-height: 48px; }
-.map-experience .nav-button:hover, .map-experience .nav-button.is-active { color: var(--ink); }
+.map-experience .nav-button { color: #cfc9e6; font-size: 13px; min-height: 48px; }
+.map-experience .nav-button:hover, .map-experience .nav-button.is-active { color: var(--white); }
 .map-experience .nav-button.is-active::after { bottom: 2px; background: var(--gold); height: 2px; }
 .map-experience .account-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .map-experience .account-button { color: var(--ink); }
-.map-experience .conecta-brand-button { background: var(--purple); box-shadow: none; border: 1px solid var(--purple); }
+.map-experience .conecta-brand-button { background: var(--purple); box-shadow: none; border: 1px solid rgb(255 254 250 / .28); }
 .map-experience .hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .map-filter-button, .directory-launch, .directory-close {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
@@ -37,10 +38,6 @@
 .map-experience .map-panel { position: absolute; inset: 0; height: 100%; min-height: 0; border: 0; border-radius: 0; background: var(--map-bg); }
 .map-experience .map-canvas { background: var(--map-bg); }
 .province-focus-pane { transition: opacity .24s ease; }
-.province-label { border: 0; background: none; pointer-events: none; }
-.province-label-inner { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; min-width: 138px; padding: 9px 16px; border: 1px solid rgb(86 95 166 / .2); border-radius: 16px; background: rgb(255 254 250 / .94); box-shadow: 0 6px 18px rgb(24 17 70 / .09); color: var(--ink); }
-.province-label-inner strong { font: 750 27px/1.12 var(--display); letter-spacing: -.025em; }
-.province-label-inner > span { color: var(--purple); font: 10px/1.3 var(--mono); letter-spacing: .15em; text-transform: uppercase; }
 .map-experience .map-panel::after {
   content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background: none;
@@ -50,6 +47,8 @@
 .map-experience .search-control input { color: var(--white); font-size: 16px; min-height: 56px; }
 .map-experience .search-control input::placeholder { color: #eeeaf8; }
 .map-experience .search-control > .icon, .map-experience .search-clear { color: var(--white); }
+.map-experience .search-control input:focus, .map-experience .search-control input:focus-visible { outline: none; }
+.map-experience .search-control:focus-within { border-color: var(--gold); box-shadow: var(--map-shadow), 0 0 0 1px var(--gold); }
 .map-experience .search-clear:hover { background: rgb(255 254 250 / .12); }
 .map-filter-button { padding-inline: 16px; min-height: 58px; background: var(--map-surface); box-shadow: var(--map-shadow); pointer-events: auto; }
 .map-filter-button[aria-expanded="true"] { background: var(--purple); color: var(--white); }
@@ -182,7 +181,7 @@
 .map-experience .site-footer { margin-top: 0; background: var(--ink); color: var(--white); border-color: var(--map-border); }
 .map-experience .site-footer :is(p,small,.footer-contact-label) { color: #e4dff4; }
 .map-experience .site-footer-inner { grid-template-columns: minmax(200px, 1fr) minmax(0, 1.8fr); padding-block: 36px 22px; align-items: center; }
-.footer-logo { display: inline-block; padding: 11px 14px; border-radius: 15px; background: var(--white); max-width: 100%; }
+.footer-logo { display: inline-block; padding: 0; background: none; max-width: 100%; }
 .footer-logo img { width: 166px; height: auto; }
 .map-experience .footer-identity > p { margin-top: 12px; font-size: 14px; }
 .map-experience .footer-contact { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 22px 36px; }
@@ -207,12 +206,9 @@
   .map-experience .account-actions { margin-left: auto; }
 }
 @media (max-width: 700px) {
-  .province-label-inner { min-width: 116px; padding: 8px 12px; border-radius: 13px; }
-  .province-label-inner strong { font-size: 23px; }
-  .province-label-inner > span { font-size: 8px; }
   .map-experience { --map-header: 120px; }
   .map-experience .header-inner { padding: 8px 12px 0; gap: 4px 10px; }
-  .map-experience .header-inner > .brand { padding: 4px 7px; border-radius: 9px; }
+  .map-experience .header-inner > .brand { padding: 2px 0; }
   .map-experience .header-inner > .brand img { width: 110px; }
   .map-experience .header-inner .account-actions { display: flex; gap: 7px; margin-left: auto; }
   .map-experience .conecta-brand-button { min-height: 47px; width: 76px; padding-inline: 6px; }

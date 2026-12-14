@@ -778,13 +778,6 @@ function drawProvinceFocus() {
     pane: "provinceFocus", interactive: false,
     style: { color: "#565fa6", weight: 2.8, opacity: .94, fillColor: "#565fa6", fillOpacity: .09, lineJoin: "round" },
   }).addTo(map);
-  L.marker(provinceBounds.getCenter(), {
-    pane: "provinceFocus", interactive: false, keyboard: false,
-    icon: L.divIcon({
-      className: "province-label", iconSize: [0, 0], iconAnchor: [0, 0],
-      html: '<span class="province-label-inner"><strong>Misiones</strong><span>Argentina</span></span>',
-    }),
-  }).addTo(map);
   updateProvinceFocus();
 }
 

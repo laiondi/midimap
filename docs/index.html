@@ -4,16 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Encontrá profesionales del diseño, talleres de producción, equipos en alquiler y espacios de trabajo en Misiones.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://tiles.openfreemap.org data: blob: https:; connect-src 'self' https://tiles.openfreemap.org https:; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
   <meta name="theme-color" content="#181146">
   <title>Mapa creativo de Misiones · MiDi</title>
   <link rel="icon" href="assets/midi-simbolo.webp" type="image/webp">
   <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.0">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
+  <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
+  <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
+  <script defer src="map-style.js?v=2.9.0"></script>
   <script defer src="data.js?v=2.8.1"></script>
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
@@ -21,7 +26,7 @@
   <script defer src="backend.js?v=2.8.1"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
-  <script defer src="app.js?v=2.8.1"></script>
+  <script defer src="app.js?v=2.9.0"></script>
   <script defer src="ratings.js?v=2.8.1"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
   <script defer src="manifesto.js?v=2.8.1"></script>
@@ -31,7 +36,7 @@
   <script defer src="profile-editor.js?v=2.8.1"></script>
   <script defer src="account.js?v=2.8.1"></script>
 </head>
-<body>
+<body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
@@ -65,14 +70,18 @@
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
     <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></symbol>
+    <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
   </svg>
 
   <a class="skip-link" href="#explorar">Ir al explorador</a>
   <header class="site-header">
     <div class="shell header-inner">
+      <button type="button" class="map-menu-button" id="directory-menu" data-directory-toggle aria-controls="directory-panel" aria-expanded="false" aria-label="Abrir directorio"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
       <a class="brand" href="#" aria-label="Misiones Diseña, inicio">
         <img src="assets/midi-marca.webp" width="142" height="63" alt="Misiones Diseña · Parque de Industrias Creativas">
       </a>
+      <span class="brand-context" aria-hidden="true">MAPA CREATIVO<br>DE MISIONES</span>
       <nav class="header-nav" aria-label="Secciones">
         <button class="nav-button is-active" type="button" data-section="explore" aria-label="Explorar" aria-current="page">
           <svg class="icon"><use href="#i-compass"></use></svg><span>Explorar</span>
@@ -120,45 +129,55 @@
   </section>
 
   <main class="shell explorer" id="explorar" tabindex="-1">
+    <nav class="map-rail" aria-label="Accesos del mapa">
+      <button type="button" data-section="explore" aria-label="Explorar el mapa" aria-current="page" title="Explorar"><svg class="icon" aria-hidden="true"><use href="#i-compass"></use></svg></button>
+      <button type="button" data-directory-toggle aria-controls="directory-panel" aria-expanded="false" aria-label="Abrir directorio" title="Directorio"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg></button>
+      <button type="button" data-section="saved" aria-label="Ver perfiles guardados" title="Guardados"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg></button>
+      <button type="button" data-section="manifesto" aria-label="Leer el manifiesto" title="Manifiesto"><svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg></button>
+      <button type="button" class="rail-about" data-open="about" aria-label="Acerca del mapa" title="Acerca del mapa"><svg class="icon" aria-hidden="true"><use href="#i-message"></use></svg></button>
+    </nav>
     <div class="toolbar">
       <div class="search-control">
         <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
         <label for="search" class="sr-only">Buscar profesionales, servicios o espacios</label>
-        <input type="search" id="search" placeholder="Buscá un servicio, equipo o profesional…" autocomplete="off">
+        <input type="search" id="search" placeholder="¿Qué necesitás diseñar o producir?" autocomplete="off">
         <button class="icon-button search-clear" type="button" id="search-clear" aria-label="Borrar búsqueda" hidden>
           <svg class="icon"><use href="#i-close"></use></svg>
         </button>
       </div>
-      <div class="town-control">
+      <button type="button" class="map-filter-button" id="map-filters-toggle" aria-controls="advanced-map-filters" aria-expanded="false" aria-label="Abrir filtros de localidad, herramientas y rubro"><svg class="icon" aria-hidden="true"><use href="#i-adjust"></use></svg><span>Filtros</span></button>
+    </div>
+    <section class="advanced-map-filters" id="advanced-map-filters" aria-labelledby="advanced-filters-title" hidden>
+      <div class="filter-panel-heading"><h2 id="advanced-filters-title">Afiná tu búsqueda</h2><button type="button" class="directory-close" id="map-filters-close" aria-label="Cerrar filtros"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button></div>
+      <div class="filter-label"><span>Localidad</span><div class="town-control">
         <svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg>
         <label for="town" class="sr-only">Localidad</label>
         <select id="town"><option value="">Toda Misiones</option></select>
         <svg class="icon chevron" aria-hidden="true"><use href="#i-down"></use></svg>
-      </div>
-      <div class="tool-filter-control"><label class="sr-only" for="tool-filter">Herramienta o máquina</label><input type="search" id="tool-filter" list="public-tools" placeholder="Herramienta o máquina" maxlength="80"><datalist id="public-tools"></datalist></div>
-      <div class="view-switch" role="group" aria-label="Vista del directorio">
-        <button type="button" data-view="map" aria-pressed="true"><svg class="icon"><use href="#i-map"></use></svg>Mapa</button>
-        <button type="button" data-view="list" aria-pressed="false"><svg class="icon"><use href="#i-list"></use></svg>Lista</button>
-      </div>
-    </div>
-    <div class="category-filters">
-      <div class="category-bar" role="group" aria-label="Filtrar por tipo de servicio" id="categories"></div>
-      <div class="category-select" id="category-select">
+      </div></div>
+      <div class="filter-label"><label for="tool-filter">Herramienta o máquina</label><div class="tool-filter-control"><input type="search" id="tool-filter" list="public-tools" placeholder="Por ejemplo: impresora 3D, CNC…" maxlength="80"><datalist id="public-tools"></datalist></div></div>
+      <div class="filter-label" id="category-filter-field"><span>Rama o rubro</span><div class="category-select" id="category-select">
         <label class="sr-only" for="category-detail">Rama o rubro específico</label>
         <select id="category-detail"></select>
         <svg class="icon chevron" aria-hidden="true"><use href="#i-down"></use></svg>
-      </div>
+      </div></div>
+      <button type="button" class="filter-apply" id="map-filters-apply">Ver resultados</button>
+    </section>
+    <div class="category-filters">
+      <div class="category-bar" role="group" aria-label="Filtrar por tipo de servicio" id="categories"></div>
     </div>
+    <button type="button" class="directory-launch" id="directory-launch" data-directory-toggle aria-controls="directory-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg><span id="directory-launch-label">Ver directorio</span><span class="directory-count" id="directory-count">0</span></button>
 
     <div class="workspace" id="workspace" data-mode="map">
-      <section class="results" aria-labelledby="result-title">
+      <section class="results" id="directory-panel" aria-labelledby="result-title" hidden>
         <div class="results-header">
           <div>
             <h2 id="result-title">Directorio creativo</h2>
             <p id="result-count" class="result-count" aria-live="polite"></p>
           </div>
-          <button type="button" class="text-button" id="clear-filters" hidden>Limpiar filtros</button>
+          <button type="button" class="directory-close" id="directory-close" aria-label="Cerrar directorio"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
+        <div class="directory-tools"><div class="view-switch" role="group" aria-label="Vista del directorio"><button type="button" data-view="map" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>Mapa</button><button type="button" data-view="list" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>Cuadrícula</button></div><button type="button" class="text-button" id="clear-filters" hidden>Limpiar filtros</button></div>
         <div class="result-list" id="result-list"></div>
       </section>
 
@@ -175,13 +194,17 @@
           <button class="map-button recenter" type="button" data-map="fit" aria-label="Ajustar mapa a los resultados" title="Ajustar vista"><svg class="icon"><use href="#i-locate"></use></svg></button>
         </div>
         <div class="map-foot">
+          <span class="map-profile-count"><i aria-hidden="true"></i><span id="map-profile-count" role="status">Cargando perfiles…</span></span>
           <span class="map-hint">Puntos de cada ficha · sin coordenadas, referencia por localidad</span>
           <div class="map-attribution">
+            <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>
+            <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>
             <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
             <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer" title="Cartografía general de respaldo">Natural Earth</a>
           </div>
         </div>
         <p id="map-message" class="map-message" role="status" hidden></p>
+        <aside id="map-profile-preview" class="map-profile-preview" aria-label="Perfil seleccionado en el mapa" hidden></aside>
       </section>
     </div>
 

@@ -165,7 +165,36 @@ function refreshAppDownloads() {
   link.className="button primary";link.textContent="Abrir MiDi Conecta";links.append(link);
   status.textContent="En Android: abrí el menú de Chrome y elegí Instalar aplicación o Agregar a pantalla de inicio. En iPhone: Safari, Compartir y Agregar a pantalla de inicio. También podés usarla desde el navegador.";
 }
-byId("download-app-button").addEventListener("click",()=>{showPanel(byId("app-download-dialog"));void refreshAppDownloads();});
+byId("download-app-button").addEventListener("click",()=>{markConectaSeen();showPanel(byId("app-download-dialog"));void refreshAppDownloads();});
+
+// Aviso de bienvenida de Conecta: se muestra una sola vez por navegador, junto al botón.
+const CONECTA_SEEN_KEY="midi-conecta-visto";
+function conectaSeen(){try{return localStorage.getItem(CONECTA_SEEN_KEY)==="1";}catch{return false;}}
+function markConectaSeen(){
+  try{localStorage.setItem(CONECTA_SEEN_KEY,"1");}catch{}
+  document.documentElement.classList.add("conecta-visto");
+  document.querySelector(".conecta-intro")?.remove();
+  window.removeEventListener("resize",placeConectaIntro);
+}
+function placeConectaIntro(){
+  const intro=document.querySelector(".conecta-intro"),button=byId("download-app-button");if(!intro||!button)return;
+  const rect=button.getBoundingClientRect();if(!rect.width){intro.hidden=true;return;}
+  intro.hidden=false;
+  const width=intro.offsetWidth,center=rect.left+rect.width/2;
+  const left=Math.min(Math.max(12,center-width/2),document.documentElement.clientWidth-width-12);
+  intro.style.left=`${left+window.scrollX}px`;intro.style.top=`${rect.bottom+window.scrollY+12}px`;
+  intro.style.setProperty("--arrow-x",`${center-left}px`);
+}
+function showConectaIntro(){
+  if(conectaSeen()||document.querySelector(".conecta-intro"))return;
+  const intro=document.createElement("div");intro.className="conecta-intro";intro.setAttribute("role","dialog");intro.setAttribute("aria-label","Nuevo: MiDi Conecta");intro.hidden=true;
+  intro.innerHTML='<button type="button" class="icon-button conecta-intro-close" aria-label="Cerrar aviso"><svg class="icon"><use href="#i-close"></use></svg></button><strong>Nuevo: MiDi Conecta</strong><p>Deslizá perfiles del ecosistema creativo y conectá con quien también quiera trabajar con vos.</p><div class="dialog-actions"><button type="button" class="button primary conecta-intro-more">Ver cómo funciona</button></div>';
+  intro.querySelector(".conecta-intro-close").addEventListener("click",markConectaSeen);
+  intro.querySelector(".conecta-intro-more").addEventListener("click",()=>byId("download-app-button").click());
+  document.body.append(intro);placeConectaIntro();window.addEventListener("resize",placeConectaIntro);
+}
+if(conectaSeen())document.documentElement.classList.add("conecta-visto");
+else setTimeout(showConectaIntro,1800);
 byId("new-opportunity").addEventListener("click",()=>editOpportunity());
 byId("op-modality").addEventListener("change",()=>{byId("op-town").required=byId("op-modality").value!=="remoto";});
 byId("reload-opportunities").addEventListener("click",()=>{void showOpportunities();});

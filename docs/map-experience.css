@@ -22,7 +22,6 @@
 .map-experience .nav-button.is-active::after { bottom: 2px; background: var(--gold); height: 2px; }
 .map-experience .account-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .map-experience .account-button { color: var(--ink); }
-.map-experience .conecta-brand-button { background: var(--purple); box-shadow: none; border: 1px solid rgb(255 254 250 / .28); }
 .map-experience .hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .map-filter-button, .directory-launch, .directory-close {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
@@ -211,7 +210,6 @@
   .map-experience .header-inner > .brand { padding: 2px 0; }
   .map-experience .header-inner > .brand img { width: 110px; }
   .map-experience .header-inner .account-actions { display: flex; gap: 7px; margin-left: auto; }
-  .map-experience .conecta-brand-button { min-height: 47px; width: 76px; padding-inline: 6px; }
   .map-experience #account-button { width: 38px; min-width: 38px; min-height: 40px; padding: 0; }
   .map-experience #account-button > span { display: none; }
   .map-experience #join-button { display: inline-flex; width: 38px; min-width: 38px; min-height: 40px; padding: 0; flex: 0 0 auto; }
@@ -267,7 +265,6 @@
 @media (max-width: 360px) {
   .map-experience .header-inner { gap: 4px 7px; }
   .map-experience .header-inner > .brand img { width: 76px; }
-  .map-experience .conecta-brand-button { width: 68px; }
   .map-experience .card-main { grid-template-columns: 46px minmax(0,1fr); }
   .map-experience .card-image { width: 46px; height: 54px; }
 }
@@ -278,3 +275,45 @@
 .map-gesture-hint[hidden] { display: none; }
 .map-gesture-hint.is-visible { opacity: 1; }
 @media (max-width: 700px) { .map-gesture-hint { font-size: 16px; } }
+
+/* Botón de MiDi Conecta: mismas proporciones que Ingresar y Sumá tu perfil. */
+.conecta-button { position: relative; gap: 8px; background: transparent; color: var(--white); border: 1.5px solid rgb(255 254 250 / .55); white-space: nowrap; }
+.conecta-button:hover { background: rgb(255 254 250 / .1); border-color: var(--white); }
+.conecta-button .icon { width: 19px; height: 19px; }
+.conecta-new { padding: 2px 7px; border-radius: 999px; background: var(--pink); color: var(--ink); font: 700 10px/1.3 var(--text); letter-spacing: .02em; text-transform: uppercase; }
+@media (max-width: 1100px) { .conecta-new { display: none; } .conecta-button::after { content: ""; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--pink); border: 2px solid var(--ink); } }
+@media (max-width: 700px) { .map-experience .conecta-button { min-height: 40px; padding: 0 10px; gap: 6px; font-size: 13px; border-radius: 9px; } .conecta-button .icon { width: 17px; height: 17px; } }
+@media (max-width: 360px) { .map-experience .conecta-button { padding: 0 8px; font-size: 12px; } }
+html.conecta-visto .conecta-button::after { display: none; }
+
+/* Aviso de bienvenida (una sola vez por navegador). */
+.conecta-intro { position: absolute; z-index: 40; width: min(320px, calc(100vw - 24px)); padding: 16px 16px 14px; border-radius: 14px; background: var(--white); color: var(--ink); box-shadow: 0 14px 40px rgb(24 17 70 / .28); }
+.conecta-intro[hidden] { display: none; }
+.conecta-intro::before { content: ""; position: absolute; top: -7px; left: var(--arrow-x, 50%); width: 14px; height: 14px; margin-left: -7px; background: var(--white); transform: rotate(45deg); border-radius: 2px; }
+.conecta-intro strong { display: block; font: 750 17px/1.2 var(--display); margin-bottom: 6px; padding-right: 26px; }
+.conecta-intro p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.conecta-intro .dialog-actions { margin-top: 12px; }
+.conecta-intro .conecta-intro-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; }
+
+/* Ventana de MiDi Conecta: cómo funciona en tres pasos. */
+.conecta-lead { font-size: 17px; }
+.conecta-steps { list-style: none; margin: 18px 0 6px; padding: 0; display: grid; gap: 12px; }
+.conecta-steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; border-radius: 14px; background: var(--lavender); }
+.conecta-step-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--ink); color: var(--white); }
+.conecta-step-icon .icon { width: 21px; height: 21px; }
+.conecta-steps h3 { margin: 2px 0 3px; font-size: 16px; }
+.conecta-steps p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+@media (max-width: 700px) {
+  .conecta-lead { font-size: 15px; }
+  .conecta-steps { margin: 14px 0 4px; gap: 8px; }
+  .conecta-steps li { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .conecta-step-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .conecta-step-icon .icon { width: 18px; height: 18px; }
+  .conecta-steps h3 { font-size: 15px; margin-top: 0; }
+  .conecta-steps p { font-size: 13px; line-height: 1.4; }
+}
+#app-download-dialog .conecta-steps p { margin: 0; line-height: 1.45; }
+#app-download-dialog .conecta-steps h3 { margin: 0 0 3px; }
+#app-download-dialog .conecta-steps li { align-items: center; }
+#app-download-dialog p.conecta-lead { margin-block: 8px 0; }
+#app-download-dialog #app-download-status { font-size: 13px; line-height: 1.5; margin-block: 12px 0; }

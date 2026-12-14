@@ -206,7 +206,7 @@
   .map-experience .account-actions { margin-left: auto; }
 }
 @media (max-width: 700px) {
-  .map-experience { --map-header: 120px; }
+  .map-experience { --map-header: 128px; }
   .map-experience .header-inner { padding: 8px 12px 0; gap: 4px 10px; }
   .map-experience .header-inner > .brand { padding: 2px 0; }
   .map-experience .header-inner > .brand img { width: 110px; }
@@ -215,10 +215,16 @@
   .map-experience #account-button { width: 38px; min-width: 38px; min-height: 40px; padding: 0; }
   .map-experience #account-button > span { display: none; }
   .map-experience #join-button { display: inline-flex; width: 38px; min-width: 38px; min-height: 40px; padding: 0; flex: 0 0 auto; }
+  .map-experience #join-button .icon { display: block; }
   .map-experience #join-button > span { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .map-experience .header-inner .header-nav { display: flex !important; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 8px; width: 100%; min-height: 48px; scrollbar-width: none; }
-  .map-experience .header-inner .header-nav .nav-button { width: auto; flex: 0 0 auto; padding: 0 10px; font-size: 12px; min-height: 46px; gap: 5px; }
-  .map-experience .header-nav .nav-button .icon { width: 16px; height: 16px; }
+  /* Todas las secciones visibles a la vez, como barra de pestañas: sin desplazamiento lateral. */
+  .map-experience .header-inner .header-nav { display: flex !important; flex-wrap: nowrap; overflow: visible; justify-content: space-between; gap: 0; width: 100%; min-height: 56px; margin: 0; }
+  /* !important: styles.css tiene reglas con :has(#id) que ganan por especificidad. */
+  .map-experience .header-inner .header-nav .nav-button { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; flex-direction: column !important; justify-content: center !important; align-items: center; gap: 4px !important; padding: 6px 0 8px !important; font-size: clamp(9px, 2.75vw, 11px) !important; letter-spacing: -.01em; line-height: 1.1; min-height: 56px !important; }
+  .map-experience .header-inner .header-nav .nav-button > span:not(.saved-count):not(.notification-count) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .map-experience .header-inner .header-nav .nav-button.is-active::after { left: 22%; right: 22%; bottom: 0; }
+  .map-experience .header-inner .header-nav :is(.saved-count, .notification-count) { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; font-size: 9px; line-height: 16px; display: inline-flex; align-items: center; justify-content: center; margin: 0; }
+  .map-experience .header-nav .nav-button .icon { width: 19px; height: 19px; flex: 0 0 auto; }
   .map-experience .header-nav .nav-button > span { display: inline; }
   .map-experience .workspace[data-mode="map"] { min-height: 500px; }
   .map-experience .toolbar { left: 16px; right: 16px; top: 18px; gap: 8px; }

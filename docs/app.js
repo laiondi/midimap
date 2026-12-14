@@ -1007,6 +1007,43 @@ function fitMap() {
   updateProvinceFocus();
 }
 
+// Gestos cooperativos, como en Google Maps: el mapa no atrapa el desplazamiento de la página.
+// Computadora: la rueda sola baja por la página y Ctrl (⌘ en Mac) + rueda hace zoom.
+// Pantalla táctil: un dedo baja por la página y dos dedos mueven el mapa y hacen zoom.
+function setupCooperativeGestures() {
+  const container = map.getContainer();
+  const hint = document.createElement("div");
+  hint.className = "map-gesture-hint";
+  hint.setAttribute("aria-hidden", "true");
+  hint.hidden = true;
+  byId("map-panel").append(hint);
+  let hideTimer;
+  let removeTimer;
+  const showHint = (text) => {
+    clearTimeout(hideTimer);
+    clearTimeout(removeTimer);
+    hint.textContent = text;
+    hint.hidden = false;
+    requestAnimationFrame(() => hint.classList.add("is-visible"));
+    hideTimer = setTimeout(() => {
+      hint.classList.remove("is-visible");
+      removeTimer = setTimeout(() => { hint.hidden = true; }, 250);
+    }, 1400);
+  };
+  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+  container.addEventListener("wheel", (event) => {
+    if (event.ctrlKey || event.metaKey) return; // Leaflet hace el zoom (también el pellizco del trackpad).
+    event.stopImmediatePropagation(); // La página se desplaza normalmente.
+    showHint(isMac ? "Para acercar o alejar el mapa, usá ⌘ + rueda" : "Para acercar o alejar el mapa, usá Ctrl + rueda");
+  }, { capture: true, passive: true });
+  if (window.matchMedia("(pointer: coarse)").matches) {
+    map.dragging.disable(); // Con un dedo se desplaza la página; el pellizco de dos dedos mueve y acerca el mapa.
+    container.addEventListener("touchmove", (event) => {
+      if (event.touches.length === 1) showHint("Usá dos dedos para mover el mapa");
+    }, { passive: true });
+  }
+}
+
 function syncMapControls() {
   select('[data-map="in"]').disabled = map.getZoom() >= map.getMaxZoom();
   select('[data-map="out"]').disabled = map.getZoom() <= map.getMinZoom();
@@ -1014,7 +1051,8 @@ function syncMapControls() {
 
 if (map) {
   drawBaseMap();
-  map.getContainer().setAttribute("aria-label", "Mapa de Misiones con calles. Usá las flechas para moverlo, la rueda del mouse o los botones para acercar y alejar. En una pantalla táctil, usá dos dedos para cambiar el zoom.");
+  map.getContainer().setAttribute("aria-label", "Mapa de Misiones con calles. Usá las flechas para moverlo, Control más la rueda del mouse o los botones para acercar y alejar. En una pantalla táctil, usá dos dedos para mover el mapa y cambiar el zoom.");
+  setupCooperativeGestures();
   map.on("zoomend", () => { renderPins(); syncMapControls(); updateProvinceFocus(); });
   map.on("moveend", () => { drawPlaceNames(); positionPinLabels(); });
   fitMap();

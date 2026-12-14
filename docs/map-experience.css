@@ -272,3 +272,9 @@
   .map-experience .card-image { width: 46px; height: 54px; }
 }
 @media (prefers-reduced-motion: reduce) { .map-experience .explorer * { scroll-behavior: auto; transition: none; } }
+
+/* Aviso de gestos del mapa (Ctrl + rueda / dos dedos). */
+.map-gesture-hint { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; padding: 24px; pointer-events: none; background: rgb(24 17 70 / .5); color: var(--white); font: 650 18px/1.35 var(--text); text-align: center; opacity: 0; transition: opacity .2s ease; }
+.map-gesture-hint[hidden] { display: none; }
+.map-gesture-hint.is-visible { opacity: 1; }
+@media (max-width: 700px) { .map-gesture-hint { font-size: 16px; } }

@@ -351,9 +351,9 @@ html.conecta-visto .conecta-button::after { display: none; }
 /* Volumen del globo: luz arriba a la izquierda, sombra hacia el borde opuesto y atmósfera. */
 .globe-shade { position: absolute; z-index: 1; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 1s ease;
   background:
-    radial-gradient(circle at 34% 28%, rgb(255 255 255 / .42) 0%, rgb(255 255 255 / .12) 22%, transparent 42%),
-    radial-gradient(circle at 36% 32%, transparent 38%, rgb(32 22 90 / .28) 70%, rgb(15 10 51 / .62) 100%);
-  box-shadow: 0 0 34px 6px rgb(150 140 235 / .38), 0 0 90px 26px rgb(110 96 220 / .22), inset -18px -22px 40px rgb(15 10 51 / .25); }
+    radial-gradient(circle at 34% 28%, rgb(255 255 255 / .2) 0%, rgb(255 255 255 / .06) 22%, transparent 42%),
+    radial-gradient(circle at 36% 32%, transparent 38%, rgb(32 22 90 / .3) 70%, rgb(15 10 51 / .66) 100%);
+  box-shadow: 0 0 30px 5px rgb(120 140 235 / .32), 0 0 80px 22px rgb(100 96 220 / .18), inset -18px -22px 40px rgb(15 10 51 / .25); }
 .globe-intro.is-ready .globe-shade { opacity: 1; }
 .globe-intro.is-flying .globe-shade { opacity: 0; transition-duration: .9s; }
 /* La luna es el ojo de MiDi: orbita el globo y pasa por detrás en la mitad del recorrido. */

@@ -16,7 +16,13 @@
   }
 
   const MISIONES = [-54.65, -26.85];
-  const COLORS = { ink: "#181146", land: "#f7f6f2", water: "#d9dcf0", line: "#565fa6", pink: "#f57097", gold: "#ffc02b" };
+  // Globo en color (océano azul violáceo y tierra verde MiDi) que se aclara durante el viaje
+  // hasta los tonos del mapa, para que la llegada no sea un salto.
+  const COLORS = { ink: "#181146", pink: "#f57097", gold: "#ffc02b" };
+  const byZoom = (globeColor, mapColor) => ["interpolate", ["linear"], ["zoom"], 2.5, globeColor, 5.5, mapColor];
+  const LAND = byZoom("#3f9e6e", "#f7f6f2");
+  const WATER = byZoom("#3a4fa3", "#e0e2ed");
+  const BORDER = byZoom("#d6f0e2", "#565fa6");
   const province = mapData.provinces.features.find((feature) => feature.properties.iso_3166_2 === "AR-N");
   const neighbours = { type: "FeatureCollection", features: mapData.provinces.features.filter((feature) => feature !== province) };
   const mobile = window.matchMedia("(max-width: 700px)").matches;
@@ -99,14 +105,14 @@
       misiones: { type: "geojson", data: province },
     },
     layers: [
-      { id: "background", type: "background", paint: { "background-color": COLORS.land } },
-      { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": COLORS.water } },
+      { id: "background", type: "background", paint: { "background-color": LAND } },
+      { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": WATER } },
       { id: "countries", type: "line", source: "openmaptiles", "source-layer": "boundary",
         filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
-        paint: { "line-color": COLORS.line, "line-width": 0.8, "line-opacity": 0.55 } },
+        paint: { "line-color": BORDER, "line-width": 0.8, "line-opacity": 0.6 } },
       { id: "region", type: "line", source: "region", minzoom: 3,
-        paint: { "line-color": COLORS.line, "line-width": 0.6, "line-opacity": 0.35 } },
-      { id: "misiones-fill", type: "fill", source: "misiones", paint: { "fill-color": COLORS.pink, "fill-opacity": 0.28 } },
+        paint: { "line-color": BORDER, "line-width": 0.6, "line-opacity": 0.4 } },
+      { id: "misiones-fill", type: "fill", source: "misiones", paint: { "fill-color": COLORS.pink, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 2.5, 0.85, 5.5, 0.3] } },
       { id: "misiones-line", type: "line", source: "misiones", paint: { "line-color": COLORS.ink, "line-width": 2 } },
     ],
   };

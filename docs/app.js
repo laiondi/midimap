@@ -42,7 +42,8 @@ let catalog = [];
 let catalogLoading = true;
 let catalogProblem = "";
 const saved = new Set(loadList(storageKeys.saved).filter((id) => typeof id === "string"));
-const state = { section: "explore", view: "map", group: "all", category: "", town: "", query: "", tool: "" };
+const state = { section: "explore", view: "map", group: "all", category: "", town: "", query: "", tool: "", directoryOpen: false };
+let selectedMapProfileId = null;
 let displayed = [];
 let activeProfile = null;
 let highlightedProfiles = [];
@@ -152,8 +153,10 @@ function updateSavedCount() {
 
 function renderResults() {
   displayed = visibleProfiles();
-  byId("result-title").textContent = state.section === "saved" ? "Perfiles guardados" : "Directorio creativo";
+  byId("result-title").textContent = state.section === "saved" ? "Perfiles guardados" : "Directorio";
   byId("result-count").textContent = countText(displayed.length);
+  byId("directory-count").textContent = displayed.length;
+  byId("map-profile-count").textContent = catalogProblem ? "No se pudieron cargar los perfiles · abrí el directorio para reintentar" : catalogLoading ? "Cargando perfiles…" : countText(displayed.length) + (hasFilters() ? " encontrados" : " para conectar");
   byId("map-scope").textContent = state.town ? towns[state.town].label : "Toda Misiones";
   byId("clear-filters").hidden = !hasFilters();
   byId("search-clear").hidden = !state.query;
@@ -163,7 +166,44 @@ function renderResults() {
     button.setAttribute("aria-pressed", button.dataset.category === state.group);
   }
   renderPins();
+  renderMapPreview();
   applyHighlight();
+}
+
+function setDirectoryOpen(open, focus = false) {
+  state.directoryOpen = Boolean(open);
+  byId("directory-panel").hidden = !state.directoryOpen;
+  byId("explorar").dataset.directoryOpen = String(state.directoryOpen);
+  byId("directory-launch-label").textContent = state.directoryOpen ? "Cerrar directorio" : "Ver directorio";
+  for (const button of selectAll("[data-directory-toggle]")) {
+    button.setAttribute("aria-expanded", String(state.directoryOpen));
+    button.setAttribute("aria-label", state.directoryOpen ? "Cerrar directorio" : "Abrir directorio");
+  }
+  if (focus) (state.directoryOpen ? byId("directory-close") : byId("directory-launch")).focus({ preventScroll: true });
+}
+
+function setMapFilters(open, focus = false) {
+  byId("advanced-map-filters").hidden = !open;
+  byId("map-filters-toggle").setAttribute("aria-expanded", String(open));
+  if (focus) (open ? townSelect : byId("map-filters-toggle")).focus({ preventScroll: true });
+}
+
+function selectMapProfile(profile) {
+  selectedMapProfileId = profile?.id || null;
+  renderMapPreview();
+  applyHighlight();
+}
+
+function renderMapPreview() {
+  const slot = byId("map-profile-preview");
+  const profile = displayed.find(item => item.id === selectedMapProfileId);
+  slot.hidden = !profile;
+  if (!profile) { selectedMapProfileId = null; slot.replaceChildren(); return; }
+  slot.innerHTML = `<button type="button" class="map-preview-close" data-close-map-preview aria-label="Cerrar vista previa">${icon("close")}</button>
+    <button type="button" class="map-preview-main" data-profile="${escapeHtml(profile.id)}" aria-label="Ver ficha de ${escapeHtml(profile.name)}">
+      ${coverImage(profile, "map-preview-image", true)}
+      <span class="map-preview-copy"><small>${escapeHtml(categories[profile.category].label)}</small><strong>${escapeHtml(profile.name)}</strong><span>${escapeHtml(profile.address || towns[profile.town].label)}</span><span class="map-preview-link">Ver ficha ${icon("right")}</span></span>
+    </button>`;
 }
 
 function updateSave(profile) {
@@ -200,6 +240,9 @@ function resetFilters() {
 
 function activateSection(section) {
   state.section = section;
+  document.body.dataset.section = section;
+  setMapFilters(false);
+  if (!["explore", "saved"].includes(section)) setDirectoryOpen(false);
   const managing = section === "management";
   const manifest = section === "manifesto";
   const opportunities = section === "opportunities";
@@ -211,7 +254,7 @@ function activateSection(section) {
   const skip = select(".skip-link");
   skip.href = opportunities ? "#opportunities-panel" : managing ? "#management-panel" : manifest ? "#manifesto-panel" : "#explorar";
   skip.textContent = opportunities ? "Ir a Oportunidades" : managing ? "Ir a Gestión" : manifest ? "Ir al manifiesto" : "Ir al explorador";
-  for (const button of selectAll(".header-nav [data-section]")) {
+  for (const button of selectAll(".header-nav [data-section], .map-rail [data-section]")) {
     const current = button.dataset.section === section;
     button.classList.toggle("is-active", current);
     if (current) button.setAttribute("aria-current", "page");
@@ -240,13 +283,16 @@ function setSection(section) {
     return;
   }
   resetFilters();
+  if (section === "saved") setDirectoryOpen(true);
 }
 
 function setView(view) {
+  if (!["map", "list"].includes(view)) return;
   if (view === state.view) return;
   state.view = view;
   byId("workspace").dataset.mode = view;
   mapPanel.hidden = view !== "map";
+  if (view === "list") setDirectoryOpen(true);
   for (const button of selectAll("[data-view]")) {
     button.setAttribute("aria-pressed", button.dataset.view === view);
   }
@@ -452,6 +498,7 @@ function viewProfileOnMap(profile) {
   }
   profileDialog.close();
   setView("map");
+  selectMapProfile(profile);
   map.stop().setView(pointOf(profile), Math.max(profile.point ? 17 : 12, map.getZoom()), { animate: false });
   const marker = pins.find((entry) => entry.profiles.includes(profile))?.marker;
   if (marker) {
@@ -484,9 +531,9 @@ for (const dialog of selectAll("dialog")) {
 
 const quickCategories = {
   all: { label: "Todos", icon: "grid" },
-  ...Object.fromEntries(["diseno", "produccion"].map((key) => [key, { ...categoryPalettes[categoryGroups[key].palette], label: categoryGroups[key].label }])),
-  gear: categories.gear,
-  space: categories.space,
+  ...Object.fromEntries(["diseno", "produccion"].map((key) => [key, { ...categoryPalettes[categoryGroups[key].palette], label: key === "diseno" ? "Diseño" : "Producción" }])),
+  gear: { ...categories.gear, label: "Equipos" },
+  space: { ...categories.space, label: "Espacios" },
 };
 byId("categories").innerHTML = Object.entries(quickCategories).map(([key, category]) =>
   `<button class="category-button" type="button" data-category="${key}" aria-pressed="${key === "all"}"${key === "all" ? "" : ` style="${categoryStyle(category)}"`}>${icon(category.icon)}${escapeHtml(category.label)}</button>`,
@@ -501,6 +548,7 @@ function updateCategoryOptions() {
   const placeholders = { all: "Todas las ramas y rubros", diseno: "Todas las ramas", produccion: "Todos los rubros" };
   const title = placeholders[state.group];
   byId("category-select").hidden = !title;
+  byId("category-filter-field").hidden = !title;
   if (!title) return;
   const groups = state.group === "all" ? ["diseno", "produccion"] : [state.group];
   categorySelect.innerHTML = `<option value="">${title}</option>` + categoryOptionGroups(groups);
@@ -582,9 +630,35 @@ document.addEventListener("click", (event) => {
   if (button.hasAttribute("data-copy")) void copyProfile();
   if (button.hasAttribute("data-email-contact")) showEmailContact();
   if (button.hasAttribute("data-copy-email")) void copyContactEmail();
+  if (button.hasAttribute("data-directory-toggle")) {
+    if (state.view === "list" && state.directoryOpen) setView("map");
+    setMapFilters(false);
+    setDirectoryOpen(!state.directoryOpen, true);
+  }
+  if (button.id === "directory-close") {
+    if (state.view === "list") setView("map");
+    setDirectoryOpen(false, true);
+  }
+  if (button.id === "map-filters-toggle") {
+    const open = byId("advanced-map-filters").hidden;
+    setDirectoryOpen(false);
+    setMapFilters(open, true);
+  }
+  if (["map-filters-close", "map-filters-apply"].includes(button.id)) setMapFilters(false, true);
+  if (button.hasAttribute("data-close-map-preview")) selectMapProfile(null);
   if (map && mapAction === "fit") fitMap();
   if (map && mapAction === "in") map.zoomIn(1, { animate: animate() });
   if (map && mapAction === "out") map.zoomOut(1, { animate: animate() });
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+  if (!byId("advanced-map-filters").hidden) { event.preventDefault(); setMapFilters(false, true); }
+  else if (state.directoryOpen) {
+    event.preventDefault();
+    if (state.view === "list") setView("map");
+    setDirectoryOpen(false, true);
+  }
 });
 
 resultList.addEventListener("pointerover", (event) => {
@@ -608,6 +682,7 @@ function applyHighlight() {
   }
   for (const { marker, profiles } of pins) {
     marker.getElement()?.classList.toggle("is-highlighted", profiles.some((profile) => ids.includes(profile.id)));
+    marker.getElement()?.classList.toggle("is-selected", profiles.some((profile) => profile.id === selectedMapProfileId));
   }
 }
 
@@ -641,6 +716,7 @@ function mapLabel(label, point, className, layer) {
 
 function drawPlaceNames() {
   placeLayer.clearLayers();
+  if (mapPanel.dataset.cartography === "vector") return;
   const zoom = map.getZoom();
   if (zoom < 9.25) {
     mapLabel("MISIONES", [-26.58, -54.03], "region province", placeLayer);
@@ -677,49 +753,53 @@ function drawBaseMap() {
   placePane.style.pointerEvents = "none";
   placePane.setAttribute("aria-hidden", "true");
   map.getPane("overlayPane").setAttribute("aria-hidden", "true");
-  const fills = { Argentina: "#f1ede2", Paraguay: "#f0efe4", Brazil: "#eeede3", Uruguay: "#f0efe5" };
+  const fills = { Argentina: "#f5f3ef", Paraguay: "#f3f2ee", Brazil: "#f4f3ef", Uruguay: "#f5f3ef" };
   L.geoJSON(mapData.provinces, {
     pane: "fallbackBase", interactive: false,
     style: ({ properties }) => {
       const local = properties.iso_3166_2 === "AR-N";
       return {
-        fill: true, fillOpacity: 1, fillColor: local ? "#e1e7d7" : (fills[properties.admin] || "#f0efe5"),
-        weight: local ? 1.25 : .8, opacity: .86, color: local ? "#879479" : "#c1bfb1",
+        fill: true, fillOpacity: 1, fillColor: local ? "#f1f0ea" : (fills[properties.admin] || "#f5f3ef"),
+        weight: local ? 1.25 : .8, opacity: .86, color: local ? "#aca6b7" : "#d4d0d9",
       };
     },
   }).addTo(map);
   L.geoJSON(mapData.urban, {
     pane: "fallbackBase", interactive: false,
-    style: { stroke: false, fillColor: "#d6cbbd", fillOpacity: .56 },
+    style: { stroke: false, fillColor: "#e4e1da", fillOpacity: .56 },
   }).addTo(map);
   L.geoJSON(mapData.roads, {
     pane: "fallbackBase", interactive: false,
     style: ({ properties }) => ({
-      color: "#d0c5a7", weight: properties.type === "Major Highway" ? 2.2 : 1.7, opacity: .78,
+      color: "#e2dcd3", weight: properties.type === "Major Highway" ? 3.2 : 2.7, opacity: .78,
     }),
   }).addTo(map);
   L.geoJSON(mapData.roads, {
     pane: "fallbackBase", interactive: false,
     style: ({ properties }) => ({
-      color: properties.type === "Major Highway" ? "#fff8df" : "#fffdf2",
+      color: properties.type === "Major Highway" ? "#dbc583" : "#bbb4cc",
       weight: properties.type === "Major Highway" ? 1.4 : .95, opacity: .96,
     }),
   }).addTo(map);
   L.geoJSON(mapData.lakes, {
     pane: "fallbackBase", interactive: false,
-    style: { color: "#a8c8d3", weight: .7, fillColor: "#b9d6e0", fillOpacity: 1 },
+    style: { color: "#c7cddd", weight: .7, fillColor: "#e0e2ed", fillOpacity: 1 },
   }).addTo(map);
   L.geoJSON(mapData.rivers, {
     pane: "fallbackBase", interactive: false,
     style: ({ properties }) => ({
-      color: "#94b8c7",
+      color: "#bbc2d5",
       weight: properties.name === "Paraná" ? 2.9 : properties.name === "Uruguay" ? 2.3 : 1.1,
       opacity: .86,
     }),
   }).addTo(map);
 }
 
-function drawStreetMap() {
+function drawRasterStreetMap() {
+  const pane = map.getPane("rasterFallback") || map.createPane("rasterFallback");
+  pane.style.zIndex = "200";
+  pane.classList.add("raster-violet");
+  pane.setAttribute("aria-hidden", "true");
   const failedTiles = new Set();
   const message = byId("map-message");
   const updateMessage = () => {
@@ -728,7 +808,8 @@ function drawStreetMap() {
       ? "No se pudieron cargar algunas calles. Podés seguir usando el mapa general y las fichas de la lista."
       : "";
   };
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    pane: "rasterFallback",
     minZoom: 6,
     maxZoom: 19,
     maxNativeZoom: 19,
@@ -743,6 +824,27 @@ function drawStreetMap() {
     failedTiles.delete(tile);
     updateMessage();
   }).addTo(map);
+}
+
+function drawStreetMap() {
+  // Una base de calles sigue disponible mientras carga el estilo vectorial.
+  let raster = drawRasterStreetMap();
+  mapPanel.dataset.cartography = "raster";
+  const styled = window.MidiMapStyle?.attach(map, {
+    onReady() {
+      if (raster && map.hasLayer(raster)) map.removeLayer(raster);
+      raster = null;
+      byId("map-message").hidden = true;
+      mapPanel.dataset.cartography = "vector";
+      drawPlaceNames();
+    },
+    onFallback() {
+      if (!raster) raster = drawRasterStreetMap();
+      mapPanel.dataset.cartography = "raster";
+      drawPlaceNames();
+    },
+  });
+  if (styled) mapPanel.dataset.cartography = "loading";
 }
 
 function groupPins(profiles) {
@@ -807,7 +909,7 @@ function renderPins() {
       const tooltip = document.createElement("span");
       tooltip.textContent = first.name + (precise ? (first.address ? " · " + first.address : "") : " · Ubicación por localidad");
       marker.bindTooltip(tooltip, { direction: "top", offset: [0, -16], className: "place-tooltip" });
-      marker.on("click", () => openProfile(first));
+      marker.on("click", () => selectMapProfile(first));
     }
     return { marker, profiles };
   });
@@ -852,7 +954,8 @@ function positionPinLabels() {
 function fitMap() {
   if (!map || state.view !== "map") return;
   map.closePopup();
-  const options = { animate: false, paddingTopLeft: [37, 33], paddingBottomRight: [44, 37], maxZoom: state.town || displayed.length === 1 ? 17 : 14 };
+  const narrow = map.getSize().x < 700;
+  const options = { animate: false, paddingTopLeft: [narrow ? 24 : 104, narrow ? 185 : 155], paddingBottomRight: [narrow ? 28 : 76, 65], maxZoom: state.town || displayed.length === 1 ? 17 : 14 };
   if (displayed.length && (hasFilters() || state.section === "saved")) {
     map.fitBounds(L.latLngBounds(displayed.map(pointOf)), options);
   } else if (state.town) {
@@ -870,11 +973,11 @@ function syncMapControls() {
 
 if (map) {
   drawBaseMap();
-  drawStreetMap();
   map.getContainer().setAttribute("aria-label", "Mapa de Misiones con calles. Usá las flechas para moverlo, la rueda del mouse o los botones para acercar y alejar. En una pantalla táctil, usá dos dedos para cambiar el zoom.");
   map.on("zoomend", () => { renderPins(); syncMapControls(); });
   map.on("moveend", () => { drawPlaceNames(); positionPinLabels(); });
   fitMap();
+  drawStreetMap();
   syncMapControls();
   let mapSize = map.getSize();
   new ResizeObserver(() => {

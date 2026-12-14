@@ -14,9 +14,12 @@ const publicFields = [
 const sponsorFields = "id,version,titulo,texto,enlace,imagen_ruta,orden,activo";
 
 function modoDelMapa() {
+  if (typeof midiConfig === "undefined" || !midiConfig
+    || typeof midiConfig.supabaseUrl !== "string" || typeof midiConfig.supabasePublishableKey !== "string") return "incompleto";
   const url = midiConfig.supabaseUrl.trim();
   const key = midiConfig.supabasePublishableKey.trim();
-  if (!url && !key) return "demo";
+  // Una configuración ausente no debe sustituir los datos reales por ejemplos.
+  if (!url && !key) return midiConfig.demoMode === true ? "demo" : "incompleto";
   try {
     const parsed = new URL(url);
     if (parsed.protocol === "https:" && parsed.hostname.endsWith(".supabase.co")

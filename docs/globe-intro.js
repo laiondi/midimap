@@ -1,0 +1,152 @@
+"use strict";
+
+// Intro del mapa (beta): un globo que gira y, al acercarse, viaja hasta Misiones
+// y se funde con el mapa de siempre. Usa MapLibre 5 con proyección de globo.
+// No se muestra si la persona pidió reducir el movimiento, si llega con un enlace
+// a una ficha o si el navegador no puede dibujar WebGL.
+(() => {
+  const panel = document.getElementById("map-panel");
+  if (!panel || !window.maplibregl || typeof mapData === "undefined") return;
+  if (location.hash || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    const probe = document.createElement("canvas");
+    if (!(probe.getContext("webgl2") || probe.getContext("webgl"))) return;
+  } catch {
+    return;
+  }
+
+  const MISIONES = [-54.65, -26.85];
+  const COLORS = { ink: "#181146", land: "#f7f6f2", water: "#d9dcf0", line: "#565fa6", pink: "#f57097", gold: "#ffc02b" };
+  const province = mapData.provinces.features.find((feature) => feature.properties.iso_3166_2 === "AR-N");
+  const neighbours = { type: "FeatureCollection", features: mapData.provinces.features.filter((feature) => feature !== province) };
+  const mobile = window.matchMedia("(max-width: 700px)").matches;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+
+  const intro = document.createElement("div");
+  intro.className = "globe-intro";
+  intro.innerHTML = `
+    <div class="globe-intro-sky" aria-hidden="true">
+      <svg class="globe-deco globe-deco-bolt" viewBox="0 0 24 36"><path d="M15 1 3 20h8l-3 15L21 14h-8l2-13Z"/></svg>
+      <svg class="globe-deco globe-deco-eye" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19"/><path d="M5 20c4-6 9-9 15-9s11 3 15 9c-4 6-9 9-15 9S9 26 5 20Z" fill="#fff"/><circle cx="20" cy="20" r="6" fill="#f08a24"/></svg>
+      <svg class="globe-deco globe-deco-heart" viewBox="0 0 24 22"><path d="M12 21S1 14.3 1 7a5.5 5.5 0 0 1 11-1.6A5.5 5.5 0 0 1 23 7c0 7.3-11 14-11 14Z"/></svg>
+      <svg class="globe-deco globe-deco-pill" viewBox="0 0 24 44"><rect x="2" y="2" width="20" height="40" rx="10" transform="rotate(35 12 22)"/></svg>
+      <span class="globe-deco globe-deco-dot dot-a"></span><span class="globe-deco globe-deco-dot dot-b"></span><span class="globe-deco globe-deco-dot dot-c"></span>
+    </div>
+    <div class="globe-intro-map" aria-hidden="true"></div>
+    <div class="globe-intro-copy">
+      <p class="globe-intro-eyebrow">Mapa creativo de Misiones</p>
+      <h2>Diseño y producción, desde el corazón de la selva</h2>
+      <button type="button" class="button primary globe-intro-go">Explorar Misiones</button>
+      <p class="globe-intro-hint">${coarse ? "o pellizcá el globo para acercarte" : "o hacé zoom sobre el globo"}</p>
+    </div>
+    <button type="button" class="globe-intro-skip">Saltar</button>`;
+  (panel.closest(".explorer") || panel).append(intro);
+
+  let globe;
+  let rotating = true;
+  let leaving = false;
+  let lastFrame = 0;
+
+  const finish = () => {
+    if (!intro.isConnected) return;
+    intro.classList.add("is-leaving");
+    setTimeout(() => {
+      try { globe?.remove(); } catch { /* el contexto WebGL ya no existe */ }
+      intro.remove();
+    }, 700);
+  };
+
+  const fly = () => {
+    if (leaving) return;
+    leaving = true;
+    rotating = false;
+    intro.classList.add("is-flying");
+    if (!globe) return finish();
+    // Termina donde está el mapa de abajo (Leaflet usa un nivel de zoom más que MapLibre).
+    let target = { center: MISIONES, zoom: mobile ? 5.6 : 6.2 };
+    try {
+      if (typeof map !== "undefined" && map?.getCenter) {
+        const c = map.getCenter();
+        target = { center: [c.lng, c.lat], zoom: map.getZoom() - 1 };
+      }
+    } catch { /* se usa el destino por defecto */ }
+    globe.flyTo({ ...target, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 4200, curve: 1.5, essential: true });
+    globe.once("moveend", finish);
+    setTimeout(finish, 6500); // por si el viaje se interrumpe
+  };
+
+  intro.querySelector(".globe-intro-go").addEventListener("click", fly);
+  intro.querySelector(".globe-intro-skip").addEventListener("click", () => {
+    leaving = true;
+    rotating = false;
+    finish();
+  });
+  intro.addEventListener("wheel", (event) => {
+    if (event.deltaY < 0 || event.ctrlKey) { event.preventDefault(); fly(); }
+  }, { passive: false });
+  intro.addEventListener("touchstart", (event) => { if (event.touches.length > 1) fly(); }, { passive: true });
+  intro.addEventListener("dblclick", fly);
+
+  const style = {
+    version: 8,
+    projection: { type: "globe" },
+    sources: {
+      openmaptiles: { type: "vector", url: "https://tiles.openfreemap.org/planet" },
+      region: { type: "geojson", data: neighbours },
+      misiones: { type: "geojson", data: province },
+    },
+    layers: [
+      { id: "background", type: "background", paint: { "background-color": COLORS.land } },
+      { id: "water", type: "fill", source: "openmaptiles", "source-layer": "water", paint: { "fill-color": COLORS.water } },
+      { id: "countries", type: "line", source: "openmaptiles", "source-layer": "boundary",
+        filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]],
+        paint: { "line-color": COLORS.line, "line-width": 0.8, "line-opacity": 0.55 } },
+      { id: "region", type: "line", source: "region", minzoom: 3,
+        paint: { "line-color": COLORS.line, "line-width": 0.6, "line-opacity": 0.35 } },
+      { id: "misiones-fill", type: "fill", source: "misiones", paint: { "fill-color": COLORS.pink, "fill-opacity": 0.28 } },
+      { id: "misiones-line", type: "line", source: "misiones", paint: { "line-color": COLORS.ink, "line-width": 2 } },
+    ],
+  };
+
+  try {
+    maplibregl.setWorkerUrl(new URL("assets/vendor/maplibre/maplibre-gl-csp-worker.js", document.baseURI).href);
+    globe = new maplibregl.Map({
+      container: intro.querySelector(".globe-intro-map"),
+      style,
+      center: [MISIONES[0] + 70, -12],
+      zoom: mobile ? 0.9 : 1.6,
+      interactive: false,
+      attributionControl: false,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    });
+  } catch {
+    intro.remove();
+    return;
+  }
+  globe.getCanvas().addEventListener("webglcontextlost", finish, { once: true });
+  // Corre el globo para que no quede debajo del texto.
+  globe.setPadding(mobile ? { top: 0, bottom: 200, left: 0, right: 0 } : { top: 0, bottom: 0, left: 360, right: 0 });
+
+  const pin = document.createElement("div");
+  pin.className = "globe-pin";
+  pin.innerHTML = '<span class="globe-pin-pulse"></span><span class="globe-pin-dot"></span><span class="globe-pin-label">Misiones</span>';
+  new maplibregl.Marker({ element: pin, anchor: "center" }).setLngLat(MISIONES).addTo(globe);
+
+  const spin = (time) => {
+    if (!intro.isConnected) return;
+    if (rotating && !document.hidden) {
+      const delta = lastFrame ? Math.min(time - lastFrame, 50) : 16;
+      const center = globe.getCenter();
+      globe.setCenter([center.lng - delta * 0.004, center.lat]);
+    }
+    lastFrame = time;
+    requestAnimationFrame(spin);
+  };
+  // Se muestra apenas el estilo está listo, sin esperar los datos del mundo.
+  globe.once("style.load", () => {
+    intro.classList.add("is-ready");
+    requestAnimationFrame(spin);
+  });
+  // Si el globo no termina de cargar, se muestra el mapa normal.
+  setTimeout(() => { if (!intro.classList.contains("is-ready")) finish(); }, 10000);
+})();

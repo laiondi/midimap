@@ -362,12 +362,12 @@ html.conecta-visto .conecta-button::after { display: none; }
   outline: 1.5px solid #0a0622; outline-offset: -1px;
   box-shadow: 0 0 0 2px #0a0622, 0 0 18px 10px rgb(9 5 32 / .9), 0 0 46px 20px rgb(120 140 235 / .26), 0 0 120px 46px rgb(100 96 220 / .14), inset -18px -22px 40px rgb(15 10 51 / .25); }
 .globe-intro.is-ready .globe-shade { opacity: 1; }
-.globe-intro.is-flying .globe-shade { opacity: 0; transition-duration: .9s; }
+.globe-intro.is-flying .globe-shade { transition: none; }
 /* La luna es el ojo de MiDi: orbita el globo y pasa por detrás en la mitad del recorrido. */
 .globe-intro-map { z-index: 1; }
 .globe-moon { --orbit-x: 300px; --orbit-y: 70px; position: absolute; left: calc(360px + (100% - 360px) / 2); top: 50%; width: 0; height: 0; z-index: 2; opacity: 0; transition: opacity 1s ease .4s; animation: globe-moon-z 24s step-end infinite; }
 .globe-intro.is-ready .globe-moon { opacity: 1; }
-.globe-intro.is-flying .globe-moon { opacity: 0; transition-delay: 0s; }
+.globe-intro.is-flying .globe-moon { opacity: 0; transition: opacity .3s ease; }
 .globe-moon-x { animation: globe-moon-x 12s ease-in-out infinite alternate; }
 .globe-moon-y { animation: globe-moon-y 12s ease-in-out infinite alternate; animation-delay: -6s; }
 .globe-moon svg { display: block; width: 46px; height: 46px; margin: -23px 0 0 -23px; filter: drop-shadow(0 0 14px rgb(207 201 230 / .45)); animation: globe-moon-size 24s ease-in-out infinite; }

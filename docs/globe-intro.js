@@ -97,6 +97,12 @@
         target = { center: [c.lng, c.lat], zoom: map.getZoom() - 1 };
       }
     } catch { /* se usa el destino por defecto */ }
+    // El volumen acompaña al globo mientras crece y se apaga a medida que se acerca.
+    const trackShade = () => {
+      placeShade();
+      shade.style.opacity = String(Math.min(1, Math.max(0, (3 - globe.getZoom()) / 1.1)));
+    };
+    globe.on("move", trackShade);
     globe.flyTo({ ...target, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 4200, curve: 1.5, essential: true });
     globe.once("moveend", finish);
     setTimeout(finish, 6500); // por si el viaje se interrumpe
@@ -130,8 +136,8 @@
         paint: { "line-color": BORDER, "line-width": 0.8, "line-opacity": 0.6 } },
       { id: "region", type: "line", source: "region", minzoom: 3,
         paint: { "line-color": BORDER, "line-width": 0.6, "line-opacity": 0.4 } },
-      { id: "misiones-fill", type: "fill", source: "misiones", paint: { "fill-color": COLORS.pink, "fill-opacity": ["interpolate", ["linear"], ["zoom"], 2.5, 0.85, 5.5, 0.3] } },
-      { id: "misiones-line", type: "line", source: "misiones", paint: { "line-color": COLORS.ink, "line-width": 2 } },
+      { id: "misiones-fill", type: "fill", source: "misiones", paint: { "fill-color": byZoom(COLORS.pink, "#565fa6"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], 2.5, 0.85, 5.5, 0.09] } },
+      { id: "misiones-line", type: "line", source: "misiones", paint: { "line-color": byZoom(COLORS.ink, "#565fa6"), "line-width": ["interpolate", ["linear"], ["zoom"], 2.5, 2, 5.5, 2.8] } },
     ],
   };
 

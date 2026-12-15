@@ -233,12 +233,29 @@ function backendSupabase() {
     publicVisible: async (id) => Boolean(dato(await client.from("fichas_publicadas").select("id").eq("id", id).maybeSingle())),
     save: (version, model) => mutate("guardar_ficha", { p_version: version, p_datos: model }),
     submit: (draft) => mutate("enviar_a_revision", { p_version: draft.version }),
+    acceptPolicy: (document, version) => rpc("registrar_consentimiento", { p_documento: document, p_version: version }),
     withdraw: (draft) => mutate("retirar_de_revision", { p_version: draft.version }),
     pause: (draft) => mutate("pausar_ficha", { p_ficha: draft.id, p_version: draft.version }),
     resolve: (draft, approved, note) => mutate("resolver_revision", {
       p_ficha: draft.id, p_version: draft.version, p_aprobar: approved, p_nota: note || null,
     }),
-    remove: (draft) => rpc("eliminar_ficha", { p_ficha: draft.id, p_version: draft.version }),
+    // Eliminación completa (función eliminar-ficha): ficha, archivos y, si es el titular, la cuenta.
+    remove: async (draft) => {
+      const { data, error } = await client.functions.invoke("eliminar-ficha", { body: { accion: "eliminar", ficha: draft.id, version: draft.version } });
+      if (error) {
+        const payload = await error.context?.json?.().catch(() => null);
+        throw Error(payload?.error || "No se pudo eliminar la ficha. Revisá el despliegue de eliminar-ficha.");
+      }
+      return data || {};
+    },
+    cleanupFiles: async () => {
+      const { data, error } = await client.functions.invoke("eliminar-ficha", { body: { accion: "limpiar" } });
+      if (error) {
+        const payload = await error.context?.json?.().catch(() => null);
+        throw Error(payload?.error || "No se pudo limpiar los archivos.");
+      }
+      return data || { archivos: 0 };
+    },
     recommend: (id) => rpc("recomendar_ficha", { p_ficha: id }),
     unrecommend: (id) => rpc("retirar_recomendacion", { p_ficha: id }),
     removeRecommendation: (id, recommender) => rpc("eliminar_recomendacion", { p_ficha: id, p_recomendante: recommender }),
@@ -582,11 +599,13 @@ function backendDemo() {
       return row;
     },
     submit: async (draft) => { requireOwner(); return transition(draft, (row) => { row.estado = "en_revision"; row.nota_revision = null; }); },
+    acceptPolicy: async () => true,
     withdraw: async (draft) => transition(draft, (row) => { row.estado = "borrador"; }),
     pause: async (draft) => transition(draft, (row, storage) => {
       row.estado = "pausada";
       delete storage.published[row.id];
     }, session === "admin" ? draft.titular : requireUser().id),
+    cleanupFiles: async () => { moderation(); return { archivos: 0 }; },
     remove: async (draft) => {
       const titular = session === "admin" ? draft.titular : requireUser().id;
       const storage = read();

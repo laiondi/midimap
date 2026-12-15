@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.26">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.28">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -25,7 +25,7 @@
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
-  <script defer src="backend.js?v=2.9.26"></script>
+  <script defer src="backend.js?v=2.9.29"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
@@ -38,7 +38,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.8.1"></script>
-  <script defer src="account.js?v=2.9.26"></script>
+  <script defer src="account.js?v=2.9.29"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -338,6 +338,10 @@
           <h3>Reportes de contenido del mapa</h3><div id="safety-reports" class="safety-list"></div>
           <h3>Publicaciones suspendidas</h3><p class="field-help">La suspensión retira la ficha, cierra sus oportunidades y desactiva Conecta. Al rehabilitar la cuenta no se vuelve a publicar automáticamente.</p>
           <div id="safety-restrictions" class="safety-list"></div>
+          <h3>Archivos de fichas eliminadas</h3>
+          <p class="field-help">Al eliminar una ficha se borran sus fotos y su CV. Este botón borra los que hayan quedado de fichas eliminadas antes de ese cambio.</p>
+          <div class="dialog-actions"><button type="button" class="button secondary" data-account="cleanup-files">Limpiar archivos</button></div>
+          <p id="cleanup-message" class="inline-feedback" role="status" hidden></p>
         </section>
         <section id="admin-manifesto" aria-label="Edición del manifiesto" hidden>
           <h2>Manifiesto público</h2>
@@ -374,6 +378,7 @@
         <button type="button" class="text-button about-link" data-open="about">
           <svg class="icon"><use href="#i-info"></use></svg> Sobre el mapa y MiDi
         </button>
+        <a class="privacy-link" href="privacidad.html">Política de privacidad</a>
       </div>
       <address class="footer-contact">
         <div>
@@ -443,6 +448,7 @@
         <input id="login-email" name="email" type="email" autocomplete="email" maxlength="254" required>
         <div id="login-captcha" class="captcha-slot"></div>
         <button class="button primary" type="submit">Enviar código <svg class="icon"><use href="#i-right"></use></svg></button>
+        <p class="field-help">Usamos tu correo solo para enviarte el código de ingreso; no se publica. <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
       </form>
       <form id="verify-code-form" class="account-form" hidden>
         <label for="login-code">Código del correo</label>
@@ -574,7 +580,7 @@
           <p class="field-help">Los cambios en fotos, CV y galería también se revisan antes de publicarse.</p>
 
           <label class="consent-check"><input id="draft-consent" name="acepta_publicar" type="checkbox" required>
-            <span>Quiero que los datos, las imágenes y el CV que agregue a esta ficha se vean en el mapa una vez aprobados. <span class="field-meta required">Obligatorio para enviar a revisión</span></span>
+            <span>Leí y acepto la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>, y quiero que los datos, las imágenes y el CV que agregue a esta ficha se vean en el mapa una vez aprobados. <span class="field-meta required">Obligatorio para enviar a revisión</span></span>
           </label>
         </fieldset>
         <p id="editor-message" class="inline-feedback" role="status" hidden></p>
@@ -583,7 +589,7 @@
           <button type="submit" value="submit" class="button primary" id="draft-submit">Enviar a revisión</button>
           <button type="button" class="button secondary" data-account="withdraw" id="draft-withdraw" hidden>Retirar para editar</button>
           <button type="button" class="text-button pause-link" data-account="pause" id="draft-pause" hidden>Pausar ficha</button>
-          <button type="button" class="text-button danger-link" data-account="delete-profile" id="draft-delete" hidden>Eliminar mi ficha</button>
+          <button type="button" class="text-button danger-link" data-account="delete-profile" id="draft-delete" hidden>Eliminar mi ficha y mi cuenta</button>
         </div>
       </form>
     </div>

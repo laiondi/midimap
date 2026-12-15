@@ -52,6 +52,7 @@ supabase/
   migrations/             Estructura de la base, en orden de fecha
   functions/subir-foto/   Recibe, limpia y modera imágenes (fichas y publicidad)
   functions/subir-cv/     Recibe y limpia los CV en PDF
+  functions/eliminar-ficha/  Borra una ficha con sus archivos (y la cuenta, si la elimina el titular)
   config.toml
 ```
 
@@ -95,6 +96,7 @@ Estos pasos reconstruyen el proyecto completo en un Supabase nuevo.
    npx supabase login
    npx supabase functions deploy subir-foto --project-ref REFERENCIA
    npx supabase functions deploy subir-cv --project-ref REFERENCIA
+   npx supabase functions deploy eliminar-ficha --project-ref REFERENCIA
    ```
 
 4. **Secreto de moderación.** En **Edge Functions → Secrets**, cargá `OPENAI_API_KEY` (ver [Secretos](#secretos-y-claves)). Sin ella las fotos se suben igual, pero quedan *pendientes de análisis* para revisión manual.
@@ -156,13 +158,14 @@ Si una clave se filtra, se crea una nueva en el servicio correspondiente y se re
 - Imágenes y CV limpiados en el servidor (se guarda una copia nueva, nunca el original) y almacenamiento privado con enlaces temporales.
 - Política de seguridad de contenido (CSP) con lista cerrada de sitios, y protección contra el encuadre en otras webs.
 - Recomendaciones firmadas por fichas aprobadas (no se pueden inflar con cuentas falsas).
+- CAPTCHA (Cloudflare Turnstile) al pedir el código de ingreso. La clave del sitio está en `docs/captcha.js`; la secreta, en Supabase → Authentication → Attack Protection.
+- Eliminación completa: al borrar su ficha, el titular borra también sus archivos y su cuenta. Política de privacidad en `docs/privacidad.html`, con registro de qué versión aceptó cada cuenta.
 
 **Pendiente**
 - Doble factor en los correos asociados a GitHub y Supabase.
 - Cuentas a nombre de MiDi (organizaciones de GitHub y Supabase con miembros).
 - Respaldos: revisar el plan de Supabase y hacer copias periódicas.
-- CAPTCHA en el ingreso por correo (Cloudflare Turnstile).
-- Política de privacidad publicada (Ley 25.326).
+- Completar los datos marcados en la política de privacidad y que la revise alguien con conocimiento legal.
 - Con dominio propio: limitar el origen permitido (`Access-Control-Allow-Origin`) en `subir-foto` y `subir-cv`.
 
 ---

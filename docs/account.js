@@ -84,6 +84,9 @@ function feedback(id, message = "", error = false) {
   element.hidden = !message;
 }
 
+// Versión vigente de privacidad.html. Si la política cambia, subí este número y agregalo en la base.
+const PRIVACY_POLICY_VERSION = "1";
+
 function readableError(error, fallback) {
   const messages = {
     otp_expired: "El código venció o es incorrecto. Pedí uno nuevo.",
@@ -731,9 +734,18 @@ async function transitionOwner(action, success, refresh = false) {
 }
 
 function deleteOwner() {
-  if (!ownerDraft || busyPanels.has(editorDialog) || !confirm("¿Eliminar tu ficha y sus recomendaciones? Esta acción es definitiva.")) return;
+  if (!ownerDraft || busyPanels.has(editorDialog) || !confirm("¿Eliminar tu ficha y tu cuenta?\n\nSe borran tu ficha, fotos, galería, CV, recomendaciones, postulaciones, oportunidades, tu participación en Conecta y tu cuenta de ingreso. Esta acción es definitiva.")) return;
   return runAction(editorDialog, "editor-message", async () => {
-    await backend.remove(ownerDraft);
+    const result = await backend.remove(ownerDraft) || {};
+    if (result.error) throw Error(result.error);
+    if (result.cuentaEliminada) {
+      await backend.logout().catch(() => {});
+      editorDialog.close();
+      await refreshSession();
+      void refreshDirectory();
+      showToast("Se eliminaron tu ficha, tus archivos y tu cuenta.");
+      return;
+    }
     ownerDraft = null;
     ownerPhoto = "";
     ownerPublic = false;
@@ -745,9 +757,10 @@ function deleteOwner() {
 
 function moderateProfile(action, entry = reviewSelection) {
   if (!entry || busyPanels.has(managementPanel)) return;
-  if (action === "remove" && !confirm('¿Eliminar la ficha de "' + (entry.nombre || "emprendimiento sin nombre") + '" y sus recomendaciones? Esta acción es definitiva.')) return;
+  if (action === "remove" && !confirm('¿Eliminar la ficha de "' + (entry.nombre || "emprendimiento sin nombre") + '"?\n\nSe borran la ficha, sus fotos, galería, CV, recomendaciones y postulaciones. La cuenta de la persona se conserva. Esta acción es definitiva.')) return;
   return runAction(managementPanel, "review-message", async () => {
-    await backend[action](entry);
+    const result = await backend[action](entry);
+    if (result?.error) throw Error(result.error);
     await Promise.all([renderQueue(), refreshDirectory(), refreshAdminNotifications(false)]);
     feedback("review-message", action === "remove" ? "Ficha eliminada." : "Ficha pausada y retirada del mapa.");
   }, "No se pudo actualizar la ficha.");
@@ -821,6 +834,11 @@ editorForm.addEventListener("submit", (event) => {
     const ownerId = sessionUser?.id;
     const saved = await backend.save(ownerDraft?.version ?? 0, model);
     if (sessionUser?.id !== ownerId) return;
+    // Registra qué versión de la política de privacidad aceptó (ver privacidad.html).
+    if (model.acepta_publicar) {
+      try { await backend.acceptPolicy("privacidad", PRIVACY_POLICY_VERSION); }
+      catch (error) { if (sending) throw error; }
+    }
     ownerDraft = saved;
     ownerGallery = [...(saved.galeria_rutas || [])];
     ownerCv = saved.cv_ruta || "";
@@ -884,6 +902,11 @@ const accountActions = {
   withdraw: () => transitionOwner("withdraw", "La ficha volvió a borrador."),
   pause: () => transitionOwner("pause", "Ficha pausada y retirada del mapa.", true),
   "delete-profile": deleteOwner,
+  "cleanup-files": () => runAction(managementPanel, "cleanup-message", async () => {
+    if (!confirm("¿Borrar los archivos (fotos y CV) que quedaron de fichas ya eliminadas?")) return;
+    const { archivos } = await backend.cleanupFiles();
+    feedback("cleanup-message", archivos ? `Se borraron ${archivos} archivos de fichas eliminadas.` : "No había archivos de fichas eliminadas.");
+  }, "No se pudo limpiar los archivos."),
   "admin-pause": () => moderateProfile("pause"),
   "admin-delete": () => moderateProfile("remove"),
   "remove-photo": () => {

@@ -5,3 +5,6 @@ verify_jwt = true
 
 [functions.subir-cv]
 verify_jwt = true
+
+[functions.eliminar-ficha]
+verify_jwt = true

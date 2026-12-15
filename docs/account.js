@@ -224,6 +224,7 @@ async function showAccess(intent = "account", clearCode = true) {
     button.hidden = intent === "recommend" && button.dataset.demoLogin !== "titular";
   }
   byId("signed-in-access").hidden = !sessionUser;
+  byId("delete-account-row").hidden = !sessionUser || canManage;
   byId("send-code-form").hidden = !backend || demo || Boolean(sessionUser) || Boolean(accessCodeEmail);
   byId("verify-code-form").hidden = !accessCodeEmail || Boolean(sessionUser) || demo;
   if (!byId("send-code-form").hidden && window.MidiCaptcha) void MidiCaptcha.render(byId("login-captcha"));
@@ -734,24 +735,16 @@ async function transitionOwner(action, success, refresh = false) {
 }
 
 function deleteOwner() {
-  if (!ownerDraft || busyPanels.has(editorDialog) || !confirm("¿Eliminar tu ficha y tu cuenta?\n\nSe borran tu ficha, fotos, galería, CV, recomendaciones, postulaciones, oportunidades, tu participación en Conecta y tu cuenta de ingreso. Esta acción es definitiva.")) return;
+  if (!ownerDraft || busyPanels.has(editorDialog) || !confirm("¿Eliminar tu ficha?\n\nSe borran tu ficha, fotos, galería, CV, recomendaciones, postulaciones, oportunidades y tu participación en Conecta. Tu cuenta sigue activa: si querés borrarla también, usá «Eliminar mi cuenta» en Cuenta. Esta acción es definitiva.")) return;
   return runAction(editorDialog, "editor-message", async () => {
     const result = await backend.remove(ownerDraft) || {};
     if (result.error) throw Error(result.error);
-    if (result.cuentaEliminada) {
-      await backend.logout().catch(() => {});
-      editorDialog.close();
-      await refreshSession();
-      void refreshDirectory();
-      showToast("Se eliminaron tu ficha, tus archivos y tu cuenta.");
-      return;
-    }
     ownerDraft = null;
     ownerPhoto = "";
     ownerPublic = false;
     fillOwnerForm();
     await Promise.all([paintOwnerPhoto(), refreshDirectory()]);
-    feedback("editor-message", "Tu ficha se eliminó.");
+    feedback("editor-message", "Tu ficha y sus archivos se eliminaron. Tu cuenta sigue activa.");
   }, "No se pudo eliminar tu ficha.");
 }
 
@@ -902,6 +895,17 @@ const accountActions = {
   withdraw: () => transitionOwner("withdraw", "La ficha volvió a borrador."),
   pause: () => transitionOwner("pause", "Ficha pausada y retirada del mapa.", true),
   "delete-profile": deleteOwner,
+  "delete-account": () => {
+    if (busyPanels.has(accessDialog) || !confirm("¿Eliminar tu cuenta?\n\nSe borran tu cuenta de ingreso y, si tenés, tu ficha con sus fotos, galería, CV, recomendaciones, postulaciones, oportunidades y tu participación en Conecta. Esta acción es definitiva.")) return;
+    return runAction(accessDialog, "account-message", async () => {
+      await backend.deleteAccount();
+      await backend.logout().catch(() => {});
+      await refreshSession();
+      accessDialog.close();
+      void refreshDirectory();
+      showToast("Tu cuenta y todos tus datos se eliminaron.");
+    }, "No se pudo eliminar la cuenta.");
+  },
   "cleanup-files": () => runAction(managementPanel, "cleanup-message", async () => {
     if (!confirm("¿Borrar los archivos (fotos y CV) que quedaron de fichas ya eliminadas?")) return;
     const { archivos } = await backend.cleanupFiles();

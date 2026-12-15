@@ -52,7 +52,7 @@ supabase/
   migrations/             Estructura de la base, en orden de fecha
   functions/subir-foto/   Recibe, limpia y modera imágenes (fichas y publicidad)
   functions/subir-cv/     Recibe y limpia los CV en PDF
-  functions/eliminar-ficha/  Borra una ficha con sus archivos (y la cuenta, si la elimina el titular)
+  functions/eliminar-ficha/  Borra una ficha con sus archivos, o la cuenta completa de una persona
   config.toml
 ```
 

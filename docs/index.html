@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.28">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.31">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -25,7 +25,7 @@
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
-  <script defer src="backend.js?v=2.9.29"></script>
+  <script defer src="backend.js?v=2.9.31"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
@@ -38,7 +38,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.8.1"></script>
-  <script defer src="account.js?v=2.9.29"></script>
+  <script defer src="account.js?v=2.9.31"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -464,6 +464,7 @@
         <button type="button" class="button secondary" id="review-button" data-account="review" hidden>Gestión</button>
         <button type="button" class="button secondary" data-account="logout">Cerrar sesión</button>
       </div>
+      <p id="delete-account-row" class="account-danger" hidden><button type="button" class="text-button danger-link" data-account="delete-account" id="delete-account-button">Eliminar mi cuenta</button></p>
       <p id="account-message" class="inline-feedback" role="status" hidden></p>
     </div>
   </dialog>
@@ -589,7 +590,7 @@
           <button type="submit" value="submit" class="button primary" id="draft-submit">Enviar a revisión</button>
           <button type="button" class="button secondary" data-account="withdraw" id="draft-withdraw" hidden>Retirar para editar</button>
           <button type="button" class="text-button pause-link" data-account="pause" id="draft-pause" hidden>Pausar ficha</button>
-          <button type="button" class="text-button danger-link" data-account="delete-profile" id="draft-delete" hidden>Eliminar mi ficha y mi cuenta</button>
+          <button type="button" class="text-button danger-link" data-account="delete-profile" id="draft-delete" hidden>Eliminar mi ficha</button>
         </div>
       </form>
     </div>

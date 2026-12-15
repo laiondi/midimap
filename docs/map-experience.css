@@ -426,3 +426,7 @@ html { scrollbar-gutter: stable; }
 .captcha-slot:not(:empty) { margin: 6px 0 2px; min-height: 0; }
 .map-experience .site-footer .privacy-link { display: block; width: fit-content; margin-top: 2px; color: var(--muted); font-size: 14px; }
 .map-experience .site-footer .privacy-link:hover { color: var(--ink); }
+
+/* Eliminar cuenta: discreto, separado de las acciones principales */
+.account-danger { margin: 1.1rem 0 0; padding-top: .8rem; border-top: 1px solid rgba(0,0,0,.08); text-align: center; font-size: .9rem; }
+.account-danger[hidden] { display: none; }

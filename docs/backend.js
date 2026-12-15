@@ -248,6 +248,14 @@ function backendSupabase() {
       }
       return data || {};
     },
+    deleteAccount: async () => {
+      const { data, error } = await client.functions.invoke("eliminar-ficha", { body: { accion: "eliminar-cuenta" } });
+      if (error) {
+        const payload = await error.context?.json?.().catch(() => null);
+        throw Error(payload?.error || "No se pudo eliminar la cuenta.");
+      }
+      return data || {};
+    },
     cleanupFiles: async () => {
       const { data, error } = await client.functions.invoke("eliminar-ficha", { body: { accion: "limpiar" } });
       if (error) {
@@ -606,6 +614,21 @@ function backendDemo() {
       delete storage.published[row.id];
     }, session === "admin" ? draft.titular : requireUser().id),
     cleanupFiles: async () => { moderation(); return { archivos: 0 }; },
+    deleteAccount: async () => {
+      const user = requireUser();
+      if (session === "admin") throw Error("Las cuentas de Gestión no se pueden eliminar desde acá.");
+      const storage = read();
+      const row = storage.drafts[user.id];
+      if (row) {
+        delete storage.drafts[user.id];
+        delete storage.published[row.id];
+        storage.recommendations = storage.recommendations.filter((entry) => entry.id !== row.id && entry.by !== row.id);
+        write(storage);
+      }
+      session = null;
+      localStorage.removeItem(sessionKey);
+      return { cuentaEliminada: true };
+    },
     remove: async (draft) => {
       const titular = session === "admin" ? draft.titular : requireUser().id;
       const storage = read();

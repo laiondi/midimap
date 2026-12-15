@@ -1,11 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 
-// Eliminación completa de una ficha:
-//  1. La base verifica el permiso (titular o Gestión con segundo factor) y borra la ficha
-//     con sus recomendaciones, postulaciones, oportunidades y datos de Conecta.
-//  2. Se borran sus fotos, galería y CV del almacenamiento.
-//  3. Si la elimina el propio titular, se borra también su cuenta de ingreso.
-// Gestión puede además limpiar archivos que quedaron de fichas eliminadas antes ("limpiar").
+// Tres acciones:
+//  "eliminar"         Borra una ficha (titular o Gestión con segundo factor): la base borra la ficha
+//                     con sus recomendaciones, postulaciones, oportunidades y datos de Conecta, y acá
+//                     se borran sus fotos, galería y CV. La cuenta de ingreso se conserva.
+//  "eliminar-cuenta"  La persona borra su propia cuenta: su ficha (si tiene), sus archivos y la cuenta.
+//                     Las cuentas de Gestión no se pueden borrar así.
+//  "limpiar"          Gestión borra archivos que quedaron de fichas eliminadas antes.
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -88,10 +89,46 @@ Deno.serve(async (request: Request) => {
       return response(200, { archivos: removed });
     }
 
+    if (body?.accion === "eliminar-cuenta") {
+      const id = account.user.id;
+      const { data: admin, error: adminError } = await server.rpc("es_administrador", { p_usuario: id });
+      if (adminError) {
+        console.error("eliminar-cuenta: no se pudo comprobar si es Gestión", adminError);
+        return response(500, { error: "No se pudo verificar la cuenta. No se borró nada; probá de nuevo." });
+      }
+      if (admin !== false) return response(403, { error: "Las cuentas de Gestión no se pueden eliminar desde acá." });
+      const { data: own, error: ownError } = await server.from("fichas").select("id").eq("titular", id).maybeSingle();
+      if (ownError) {
+        console.error("eliminar-cuenta: no se pudo leer la ficha", ownError);
+        return response(500, { error: "No se pudo verificar la cuenta. No se borró nada; probá de nuevo." });
+      }
+      let files = 0;
+      if (own) {
+        try {
+          files = await removeFolder(server, own.id);
+        } catch (error) {
+          console.error("eliminar-cuenta: error al borrar archivos", error);
+          return response(500, { error: "No se pudieron borrar tus archivos. No se borró la cuenta; probá de nuevo." });
+        }
+      }
+      // Al borrar la cuenta, la base borra en cascada la ficha y todo lo asociado.
+      const { error: userError } = await server.auth.admin.deleteUser(id);
+      if (userError) {
+        console.error("eliminar-cuenta: no se pudo borrar la cuenta", userError);
+        return response(500, { error: "No se pudo eliminar la cuenta (" + (userError.message || "error desconocido") + "). Pasale este mensaje a MiDi." });
+      }
+      return response(200, { cuentaEliminada: true, fichaEliminada: Boolean(own), archivos: files });
+    }
+
     const ficha = String(body?.ficha || "");
     if (!UUID.test(ficha) || !Number.isSafeInteger(body?.version)) return response(400, { error: "Ficha inválida." });
-    const { data: row } = await server.from("fichas").select("titular").eq("id", ficha).maybeSingle();
-    const own = Boolean(row && row.titular === account.user.id);
+    // Antes de borrar nada, confirmar de quién es la ficha (si falla, no se toca nada).
+    const { data: row, error: rowError } = await server.from("fichas").select("titular").eq("id", ficha).maybeSingle();
+    if (rowError) {
+      console.error("eliminar-ficha: no se pudo leer la ficha", rowError);
+      return response(500, { error: "No se pudo verificar la ficha. No se borró nada; probá de nuevo." });
+    }
+    if (!row) return response(404, { error: "La ficha ya no existe." });
 
     // La base comprueba permiso y versión, y borra la ficha con todo lo asociado.
     const { error: deleteError } = await user.rpc("eliminar_ficha", { p_ficha: ficha, p_version: body.version });
@@ -102,18 +139,14 @@ Deno.serve(async (request: Request) => {
     let files = 0;
     try {
       files = await removeFolder(server, ficha);
-    } catch {
+    } catch (error) {
+      console.error("eliminar-ficha: error al borrar archivos", error);
       return response(207, { fichaEliminada: true, error: "La ficha se eliminó, pero quedaron archivos. Gestión puede borrarlos con «Limpiar archivos»." });
     }
 
-    if (own) {
-      const { error: userError } = await server.auth.admin.deleteUser(account.user.id);
-      if (userError) {
-        return response(207, { fichaEliminada: true, archivos: files, error: "La ficha y sus archivos se eliminaron, pero no la cuenta de ingreso. Escribí a MiDi para completarlo." });
-      }
-    }
-    return response(200, { fichaEliminada: true, archivos: files, cuentaEliminada: own });
-  } catch {
+    return response(200, { fichaEliminada: true, archivos: files });
+  } catch (error) {
+    console.error("eliminar-ficha: error inesperado", error);
     return response(500, { error: "No se pudo completar la eliminación. Probá de nuevo." });
   }
 });

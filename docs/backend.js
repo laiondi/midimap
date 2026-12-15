@@ -226,7 +226,7 @@ function backendSupabase() {
     contentReports: () => rpc("reportes_de_contenido"),
     resolveContentReport: (row) => rpc("revisar_reporte_contenido", {p_id: row.id, p_version: row.version}),
     markRequestRead: (id, version) => rpc("marcar_solicitud_leida", { p_ficha: id, p_version: version }),
-    sendCode: async (email) => dato(await client.auth.signInWithOtp({ email })),
+    sendCode: async (email, captchaToken) => dato(await client.auth.signInWithOtp({ email, options: captchaToken ? { captchaToken } : {} })),
     checkCode: async (email, token) => dato(await client.auth.verifyOtp({ email, token, type: "email" })),
     publicList: listaPublica,
     ownerDraft: async (userId) => dato(await client.from("fichas").select(fichaFields).eq("titular", userId).maybeSingle()),

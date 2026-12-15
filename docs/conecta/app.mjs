@@ -41,6 +41,7 @@ function paint(){
   const configured=!!client;
   $('setup').hidden=!state.ready||configured;
   $('login').hidden=!state.ready||!configured||!!state.session;
+  if(!$('login').hidden&&window.MidiCaptcha)void window.MidiCaptcha.render($('conecta-captcha'));
   $('gate').hidden=!state.ready||!state.session||!!state.context?.ficha;
   const usable=state.ready&&!!state.context?.ficha;
   $('workspace').hidden=!usable;$('tabs').hidden=!usable;
@@ -159,7 +160,7 @@ document.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointe
 document.addEventListener('pointerup',event=>{if(!drag||drag.id!==event.pointerId)return;const d=drag,choice=d.locked?swipeDirection(d.dx,d.dy,d.element.clientWidth):0;resetDrag();if(choice)void swipe(choice>0);});
 document.addEventListener('pointercancel',resetDrag);
 document.addEventListener('click',event=>{const close=event.target.closest('[data-close]');if(close){$(close.dataset.close).close();return;}const b=event.target.closest('button');if(!b)return;if(b.dataset.view)go(b.dataset.view);if(b.dataset.report)openReport(b.dataset.report);if(b.id==='interest')void swipe(true);if(b.id==='pass')void swipe(false);if(b.dataset.action==='reload')void refresh();if(b.dataset.action==='reset')void run(async valid=>{await rpc('reiniciar_descartados');if(valid())await loadFeed();});});
-$('email-form').addEventListener('submit',event=>{event.preventDefault();state.email=$('email').value.trim();void run(async valid=>{const r=await client.auth.signInWithOtp({email:state.email,options:{shouldCreateUser:false}});if(r.error)throw r.error;if(!valid())return;$('email-form').hidden=true;$('code-form').hidden=false;$('code-destination').textContent=`Enviamos un código a ${state.email}. Revisá también el correo no deseado.`;$('code').focus();});});
+$('email-form').addEventListener('submit',event=>{event.preventDefault();state.email=$('email').value.trim();void run(async valid=>{const captcha=$('conecta-captcha');let r;try{r=await client.auth.signInWithOtp({email:state.email,options:{shouldCreateUser:false,captchaToken:window.MidiCaptcha?await window.MidiCaptcha.token(captcha):undefined}});}finally{window.MidiCaptcha?.reset(captcha);}if(r.error)throw r.error;if(!valid())return;$('email-form').hidden=true;$('code-form').hidden=false;$('code-destination').textContent=`Enviamos un código a ${state.email}. Revisá también el correo no deseado.`;$('code').focus();});});
 $('code-form').addEventListener('submit',event=>{event.preventDefault();void run(async valid=>{const r=await client.auth.verifyOtp({email:state.email,token:$('code').value.trim(),type:'email'});if(r.error)throw r.error;if(!valid())return;$('code').value='';await refresh();});});
 $('change-email').addEventListener('click',()=>{$('code-form').hidden=true;$('email-form').hidden=false;$('code').value='';message();$('email').focus();});
 for(const b of document.querySelectorAll('.logout'))b.addEventListener('click',()=>{void(async()=>{guard.invalidate();state.rows=[];state.connections=[];state.context=null;photoUrls.clear();mediaUrls.clear();paint();try{const r=await client.auth.signOut({scope:'local'});if(r.error)throw r.error;adoptSession(null);$('code-form').hidden=true;$('email-form').hidden=false;$('email').value='';$('code').value='';message();}catch(e){message(messageOf(e));await refresh();}})();});

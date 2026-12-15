@@ -421,3 +421,6 @@ html.conecta-visto .conecta-button::after { display: none; }
 /* El espacio de la barra de desplazamiento queda siempre reservado: al abrir una ficha o una
    ventana, la página no se ensancha y el mapa y el globo no se corren. */
 html { scrollbar-gutter: stable; }
+
+/* Verificación anti-bots del ingreso (Cloudflare Turnstile): casi siempre invisible. */
+.captcha-slot:not(:empty) { margin: 6px 0 2px; min-height: 0; }

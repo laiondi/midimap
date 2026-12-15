@@ -88,6 +88,7 @@ function readableError(error, fallback) {
   const messages = {
     otp_expired: "El código venció o es incorrecto. Pedí uno nuevo.",
     over_email_send_rate_limit: "Esperá un momento antes de solicitar otro código.",
+    captcha_failed: "No se pudo completar la verificación anti-bots. Recargá la página y probá de nuevo.",
     validation_failed: "Revisá los datos ingresados.",
     "23514": "Revisá el formato y el largo de los datos.",
     "23503": "Seleccioná una localidad y un rubro de la lista.",
@@ -222,6 +223,7 @@ async function showAccess(intent = "account", clearCode = true) {
   byId("signed-in-access").hidden = !sessionUser;
   byId("send-code-form").hidden = !backend || demo || Boolean(sessionUser) || Boolean(accessCodeEmail);
   byId("verify-code-form").hidden = !accessCodeEmail || Boolean(sessionUser) || demo;
+  if (!byId("send-code-form").hidden && window.MidiCaptcha) void MidiCaptcha.render(byId("login-captcha"));
   const titles = { opportunities: "Ingresá a Oportunidades", profile: "Sumá tu perfil", recommend: "Ingresá para recomendar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
   byId("account-title").textContent = sessionUser ? "Tu cuenta" : titles[intent];
   if (!backend) {
@@ -768,7 +770,12 @@ byId("send-code-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const email = byId("login-email").value.trim();
   void runAction(accessDialog, "account-message", async () => {
-    await backend.sendCode(email);
+    const captcha = byId("login-captcha");
+    try {
+      await backend.sendCode(email, window.MidiCaptcha ? await MidiCaptcha.token(captcha) : undefined);
+    } finally {
+      window.MidiCaptcha?.reset(captcha);
+    }
     accessCodeEmail = email;
     await showAccess(accessIntent, false);
     byId("login-code").focus();

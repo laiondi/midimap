@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Encontrá profesionales del diseño, talleres de producción, equipos en alquiler y espacios de trabajo en Misiones.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org; connect-src 'self' https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co wss://faqjeeyeestvbaxrmzwu.supabase.co https://tiles.openfreemap.org https://apis.datos.gob.ar; font-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org; connect-src 'self' https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co wss://faqjeeyeestvbaxrmzwu.supabase.co https://tiles.openfreemap.org https://apis.datos.gob.ar https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
   <meta name="theme-color" content="#f7f6f2">
   <script src="frame-guard.js?v=2.9.25"></script>
+  <script defer src="captcha.js?v=2.9.26"></script>
   <title>Mapa creativo de Misiones · MiDi</title>
   <link rel="icon" href="assets/midi-simbolo.webp" type="image/webp">
   <link rel="preload" href="assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.23">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.26">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -24,7 +25,7 @@
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
-  <script defer src="backend.js?v=2.9.7"></script>
+  <script defer src="backend.js?v=2.9.26"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
@@ -37,7 +38,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.8.1"></script>
-  <script defer src="account.js?v=2.9.7"></script>
+  <script defer src="account.js?v=2.9.26"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -440,6 +441,7 @@
       <form id="send-code-form" class="account-form" hidden>
         <label for="login-email">Tu correo de ingreso</label>
         <input id="login-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        <div id="login-captcha" class="captcha-slot"></div>
         <button class="button primary" type="submit">Enviar código <svg class="icon"><use href="#i-right"></use></svg></button>
       </form>
       <form id="verify-code-form" class="account-form" hidden>

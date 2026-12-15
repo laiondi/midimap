@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#181146">
   <meta name="description" content="Conectá con personas y organizaciones del ecosistema creativo de Misiones. Usá tu perfil del Mapa Creativo MiDi.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
   <title>MiDi Conecta</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -13,9 +13,10 @@
   <link rel="stylesheet" href="../media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <script src="../frame-guard.js?v=2.9.25"></script>
+  <script defer src="../captcha.js?v=2.9.26"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.8.1"></script>
+  <script type="module" src="app.mjs?v=2.9.26"></script>
   <script defer src="install.js?v=2.8.1"></script>
 </head>
 <body>
@@ -30,7 +31,7 @@
       <section id="login" hidden>
         <div class="intro"><p class="eyebrow">La red que conecta tu talento</p><h1>Encontrá tu próxima conexión<span>.</span></h1><p>Personas, estudios y talleres que también buscan crear en compañía.</p><div class="intro-orbit" aria-hidden="true"><span>Diseño</span><span>Producción</span><span>Ideas</span><b>+</b></div></div>
         <div class="panel"><h2>Entrá con tu cuenta del mapa</h2><p class="muted">Tu ficha aprobada ya es tu perfil de Conecta.</p>
-          <form id="email-form"><label for="email">Correo de ingreso</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="Tu correo" required><button class="button primary" type="submit">Recibir código</button></form>
+          <form id="email-form"><label for="email">Correo de ingreso</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="Tu correo" required><div id="conecta-captcha" class="captcha-slot"></div><button class="button primary" type="submit">Recibir código</button></form>
           <form id="code-form" hidden><p id="code-destination" class="muted"></p><label for="code">Código del correo</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required><button class="button primary" type="submit">Ingresar a Conecta</button><button id="change-email" type="button" class="button text">Cambiar correo o pedir otro código</button></form>
           <p class="small">¿Todavía no tenés una ficha? <a class="map-link" href="../">Creala en el Mapa Creativo</a>.</p>
         </div>

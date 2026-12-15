@@ -7,7 +7,8 @@
 (() => {
   const SITE_KEY = "0x4AAAAAAGw3KqIL4IS1Fpda";
   const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  const widgets = new Map();
+  const WAIT_MS = 15000;
+  const widgets = new Map(); // contenedor → { id, token, error, waiters }
   let loading = null;
 
   function load() {
@@ -18,42 +19,68 @@
       script.src = SCRIPT;
       script.async = true;
       script.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(Error("Turnstile no disponible")));
-      script.onerror = () => { loading = null; reject(Error("No se pudo cargar la verificación.")); };
+      script.onerror = () => { loading = null; reject(Error("No se pudo cargar la verificación anti-bots. Revisá tu conexión y recargá la página.")); };
       document.head.append(script);
     });
     return loading;
   }
 
-  // Dibuja la verificación dentro del contenedor (una sola vez por contenedor).
-  async function render(container) {
-    if (!container || widgets.has(container)) return;
-    widgets.set(container, null);
-    try {
-      const turnstile = await load();
-      const id = turnstile.render(container, {
-        sitekey: SITE_KEY, theme: "light", language: "es", size: "flexible", appearance: "interaction-only",
-        "error-callback": () => { container.dataset.captchaError = "true"; },
-      });
-      widgets.set(container, id);
-    } catch {
-      widgets.delete(container);
-      container.textContent = "No se pudo cargar la verificación anti-bots. Revisá tu conexión y recargá la página.";
-    }
+  function settle(state) {
+    for (const waiter of state.waiters.splice(0)) waiter();
   }
 
-  // Devuelve el comprobante de la verificación, o explica qué falta.
+  // Dibuja la verificación dentro del contenedor (una sola vez por contenedor).
+  async function render(container) {
+    if (!container || widgets.has(container)) return widgets.get(container)?.ready;
+    const state = { id: null, token: "", error: "", waiters: [] };
+    state.ready = (async () => {
+      try {
+        const turnstile = await load();
+        state.id = turnstile.render(container, {
+          sitekey: SITE_KEY, theme: "light", language: "es", size: "flexible", appearance: "interaction-only",
+          callback: (token) => { state.token = token; state.error = ""; settle(state); },
+          "expired-callback": () => { state.token = ""; },
+          "error-callback": (code) => {
+            state.error = String(code || "desconocido");
+            settle(state);
+            return true; // el error se muestra en el formulario, no en la consola
+          },
+        });
+      } catch (error) {
+        state.error = error.message;
+        container.textContent = error.message;
+        settle(state);
+      }
+    })();
+    widgets.set(container, state);
+    return state.ready;
+  }
+
+  // Devuelve el comprobante. Si la verificación todavía está en curso, la espera unos segundos.
   async function token(container) {
     await render(container);
-    const id = widgets.get(container);
-    const value = id != null && window.turnstile ? window.turnstile.getResponse(id) : "";
-    if (!value) throw Error("Esperá a que se complete la verificación anti-bots y volvé a intentar.");
-    return value;
+    const state = widgets.get(container);
+    if (!state.token && !state.error) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, WAIT_MS);
+        state.waiters.push(() => { clearTimeout(timer); resolve(); });
+      });
+    }
+    if (state.token) return state.token;
+    if (state.error && /^[0-9]/.test(state.error)) {
+      throw Error(`La verificación anti-bots no se pudo completar (código ${state.error}). Recargá la página y probá de nuevo.`);
+    }
+    if (state.error) throw Error(state.error);
+    throw Error("La verificación anti-bots está tardando. Esperá unos segundos y volvé a tocar el botón.");
   }
 
   // Cada comprobante sirve una sola vez: se renueva después de usarlo.
   function reset(container) {
-    const id = widgets.get(container);
-    if (id != null && window.turnstile) window.turnstile.reset(id);
+    const state = widgets.get(container);
+    if (!state || state.id == null || !window.turnstile) return;
+    state.token = "";
+    state.error = "";
+    window.turnstile.reset(state.id);
   }
 
   window.MidiCaptcha = Object.freeze({ render, token, reset });

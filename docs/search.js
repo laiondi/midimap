@@ -191,6 +191,8 @@
         if (variant.includes(" ")) hit = field.text.includes(` ${variant} `) ? 1 : 0;
         else if (field.set.has(variant)) hit = 1;
         else if (variant.length >= 3 && field.words.some((word) => word.startsWith(variant))) hit = 0.85;
+        // Como el buscador anterior: también vale un pedazo en el medio de una palabra ("grafia" → "serigrafia").
+        else if (variant.length >= 2 && field.text.includes(variant)) hit = 0.7;
         if (hit) best = Math.max(best, hit * quality * field.weight);
       }
     }

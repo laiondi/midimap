@@ -49,22 +49,28 @@ let activeProfile = null;
 let highlightedProfiles = [];
 let toastTimer;
 
+// true cuando ninguna ficha tiene todo lo buscado y se muestran las más parecidas.
+let searchLoose = false;
+
 function visibleProfiles() {
   const terms = normalize(state.query.trim()).split(/\s+/).filter(Boolean);
-  return catalog.filter((profile) => {
+  const filtered = catalog.filter((profile) => {
     if (state.section === "saved" && !saved.has(profile.id)) return false;
     const category = categories[profile.category];
     if (state.group !== "all" && state.group !== category.group && state.group !== profile.category) return false;
     if (state.category && state.category !== profile.category) return false;
     if (state.town && state.town !== profile.town) return false;
     if (state.tool && (!MidiProfileFields.toolKey(state.tool) || !(profile.tools || []).some(tool => MidiProfileFields.toolKey(tool).includes(MidiProfileFields.toolKey(state.tool))))) return false;
-    if (!terms.length) return true;
-    const index = normalize([
-      profile.name, profile.services, profile.description, profile.address, towns[profile.town].label,
-      category.label, profile.processes, profile.materials, profile.scale, ...(profile.tools || []), ...profile.tags,
-    ].filter(Boolean).join(" "));
-    return terms.every((term) => index.includes(term));
+    return true;
   });
+  searchLoose = false;
+  if (!terms.length || !filtered.length) return filtered;
+  // Buscador con sinónimos, plurales, errores de tipeo y orden por relevancia (search.js).
+  const { results, loose } = MidiSearch.search(filtered, state.query, (profile) => ({
+    town: towns[profile.town]?.label || "", category: categories[profile.category]?.label || "",
+  }));
+  searchLoose = loose;
+  return results;
 }
 
 function hasFilters() {
@@ -154,9 +160,9 @@ function updateSavedCount() {
 function renderResults() {
   displayed = visibleProfiles();
   byId("result-title").textContent = state.section === "saved" ? "Perfiles guardados" : "Directorio";
-  byId("result-count").textContent = countText(displayed.length);
+  byId("result-count").textContent = countText(displayed.length) + (searchLoose ? " · parecidos a tu búsqueda" : "");
   byId("directory-count").textContent = displayed.length;
-  byId("map-profile-count").textContent = catalogProblem ? "No se pudieron cargar los perfiles · abrí el directorio para reintentar" : catalogLoading ? "Cargando perfiles…" : countText(displayed.length) + (hasFilters() ? " encontrados" : " para conectar");
+  byId("map-profile-count").textContent = catalogProblem ? "No se pudieron cargar los perfiles · abrí el directorio para reintentar" : catalogLoading ? "Cargando perfiles…" : countText(displayed.length) + (searchLoose ? (displayed.length === 1 ? " parecido" : " parecidos") + " a tu búsqueda" : hasFilters() ? (displayed.length === 1 ? " encontrado" : " encontrados") : " para conectar");
   byId("map-scope").textContent = state.town ? towns[state.town].label : "Toda Misiones";
   byId("clear-filters").hidden = !hasFilters();
   byId("search-clear").hidden = !state.query;

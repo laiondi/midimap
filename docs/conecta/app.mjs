@@ -9,6 +9,37 @@ const photoUrls=new Map(),mediaUrls=new Map();let client=null,drag=null;
 const label=(list,key)=>list[key]||key||'';
 const online=()=>navigator.onLine!==false;
 function message(text='',error=true){$('message').textContent=text;$('message').hidden=!text;$('message').classList.toggle('error',error);$('message').setAttribute('role',error?'alert':'status');}
+// Festejo de una conexión: las dos portadas se juntan, caen papelitos con los colores de MiDi
+// y el teléfono vibra. Con "reducir movimiento" activado se muestra la ventana sin animaciones.
+const initialsOf=name=>name?.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('')||'MiDi';
+function showMatch(p){
+  const own=state.context?.ficha||{};
+  const avatar=(person,side)=>`<div class="match-avatar ${side}" data-photo="${html(person.foto_ruta||'')}"><span class="initials">${html(initialsOf(person.nombre))}</span></div>`;
+  $('match-pair').innerHTML=avatar(own,'left')+'<span class="match-spark">✳</span>'+avatar(p,'right');
+  $('match-description').textContent=`${p.nombre} también quiere conectar con vos. Ya pueden ponerse en contacto.`;
+  $('match-dialog').showModal();
+  void paintPhotos();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  try{navigator.vibrate?.([60,40,90]);}catch{/* Algunos navegadores no permiten vibrar. */}
+  confetti($('match-dialog'));
+}
+function confetti(host){
+  host.querySelector('.match-confetti')?.remove();
+  const canvas=document.createElement('canvas');canvas.className='match-confetti';canvas.setAttribute('aria-hidden','true');host.append(canvas);
+  const ratio=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;canvas.width=w*ratio;canvas.height=h*ratio;
+  const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
+  const colors=['#1ea367','#2fa6e0','#ffc02b','#f57097'];
+  const pieces=Array.from({length:110},(_,i)=>({x:w/2+(Math.random()-.5)*w*.25,y:h*.42,vx:(Math.random()-.5)*11,vy:-(6+Math.random()*9),size:5+Math.random()*6,rot:Math.random()*6.28,vr:(Math.random()-.5)*.35,color:colors[i%4],round:Math.random()<.3}));
+  const start=performance.now();
+  const frame=now=>{
+    const t=now-start;if(t>2600||!canvas.isConnected){canvas.remove();return;}
+    ctx.clearRect(0,0,w,h);ctx.globalAlpha=t>1800?Math.max(0,1-(t-1800)/800):1;
+    for(const c of pieces){c.vy+=.32;c.vx*=.985;c.x+=c.vx;c.y+=c.vy;c.rot+=c.vr;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);ctx.fillStyle=c.color;
+      if(c.round){ctx.beginPath();ctx.arc(0,0,c.size/2,0,6.28);ctx.fill();}else ctx.fillRect(-c.size/2,-c.size/4,c.size,c.size/2);ctx.restore();}
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
 function empty(title,text,actions=''){return `<div class="empty"><h2>${html(title)}</h2><p class="muted">${html(text)}</p>${actions}</div>`;}
 function profile(p,{swipe=false,withContacts=false,own=false,expanded=false}={}){
   const initials=p.nombre?.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('')||'MiDi';
@@ -149,7 +180,7 @@ async function run(action,{report=false}={}){
 }
 async function swipe(interested){
   const p=state.rows[0];if(!p||!state.context?.matching_activo)return;
-  await run(async valid=>{const result=await rpc('deslizar_ficha',{p_destino:p.id,p_interes:interested});if(!valid())return;state.rows=state.rows.filter(r=>r.id!==p.id);if(result?.match){$('match-description').textContent=`${p.nombre} también quiere conectar con vos. Ya pueden ponerse en contacto.`;$('match-dialog').showModal();}});
+  await run(async valid=>{const result=await rpc('deslizar_ficha',{p_destino:p.id,p_interes:interested});if(!valid())return;state.rows=state.rows.filter(r=>r.id!==p.id);if(result?.match)showMatch(p);});
 }
 function openReport(id){if(state.busy)return;const p=state.rows.find(p=>p.id===id)||state.connections.find(c=>c.ficha.id===id)?.ficha;if(!p)return;state.reported=p;$('report-name').textContent=p.nombre;$('report-form').reset();$('report-error').hidden=true;$('report-dialog').showModal();}
 async function report(blockOnly){const p=state.reported;if(!p)return;if(blockOnly&&!confirm(`¿Bloquear a ${p.nombre}? Dejará de aparecer en tus búsquedas y conexiones.`))return;await run(async valid=>{if(!blockOnly)await rpc('reportar_ficha',{p_destino:p.id,p_motivo:$('reason').value.trim()});if(!valid())return;await rpc('bloquear_ficha',{p_destino:p.id});if(!valid())return;state.rows=state.rows.filter(r=>r.id!==p.id);state.connections=state.connections.filter(r=>r.ficha.id!==p.id);$('report-dialog').close();state.reported=null;message(blockOnly?'Perfil bloqueado.':'Reporte enviado a MiDi. El perfil también quedó bloqueado para vos.',false);},{report:true});}

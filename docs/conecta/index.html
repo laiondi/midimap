@@ -11,12 +11,12 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="../media.css?v=2.8.1">
-  <link rel="stylesheet" href="styles.css?v=2.8.1">
+  <link rel="stylesheet" href="styles.css?v=2.9.33">
   <script src="../frame-guard.js?v=2.9.25"></script>
   <script defer src="../captcha.js?v=2.9.27"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.9.26"></script>
+  <script type="module" src="app.mjs?v=2.9.33"></script>
   <script defer src="install.js?v=2.8.1"></script>
 </head>
 <body>
@@ -58,7 +58,7 @@
   <dialog id="account-settings-dialog" aria-labelledby="account-settings-title"><div class="dialog-body"><button class="close" type="button" data-close="account-settings-dialog" aria-label="Cerrar opciones de cuenta">×</button><h2 id="account-settings-title">Mi cuenta</h2><div class="panel account-panel"><a class="button secondary map-link" href="../">Editar mi ficha en el mapa</a><button id="toggle-participation" class="button secondary" type="button">Pausar participación</button><button class="button text logout" type="button">Cerrar sesión</button><p id="session-email" class="small muted"></p></div><button id="settings-install" class="button secondary" type="button">Agregar Conecta a inicio</button></div></dialog>
   <dialog id="profile-details-dialog" aria-label="Ficha completa del perfil"><button class="close profile-detail-close" type="button" data-close="profile-details-dialog" aria-label="Cerrar ficha completa">×</button><div id="profile-detail-body"></div></dialog>
   <dialog id="install-dialog" aria-labelledby="install-title"><div class="dialog-body"><button class="close" type="button" data-close="install-dialog" aria-label="Cerrar instrucciones">×</button><p class="eyebrow">Conecta, siempre a mano</p><h2 id="install-title">Agregala a tu pantalla de inicio.</h2><div id="install-steps"></div><p class="small muted">Podés usar Conecta desde el navegador sin agregarla. Necesita conexión para consultar perfiles y guardar tus acciones.</p><button class="button primary" type="button" data-close="install-dialog">Entendido</button></div></dialog>
-  <dialog id="match-dialog" aria-labelledby="match-title"><div class="dialog-body match"><button class="close" type="button" data-close="match-dialog" aria-label="Cerrar conexión">×</button><div class="match-symbol" aria-hidden="true">✳</div><p class="eyebrow">El interés es mutuo</p><h2 id="match-title">Hay una conexión.</h2><p id="match-description"></p><button id="show-connections" class="button primary" type="button">Ver conexiones</button><button class="button secondary" type="button" data-close="match-dialog">Seguir descubriendo</button></div></dialog>
+  <dialog id="match-dialog" aria-labelledby="match-title"><div class="dialog-body match"><button class="close" type="button" data-close="match-dialog" aria-label="Cerrar conexión">×</button><div class="match-pair" id="match-pair" aria-hidden="true"></div><p class="eyebrow">El interés es mutuo</p><h2 id="match-title">Hay una conexión.</h2><p id="match-description"></p><button id="show-connections" class="button primary" type="button">Ver conexiones</button><button class="button secondary" type="button" data-close="match-dialog">Seguir descubriendo</button></div></dialog>
   <dialog id="report-dialog" aria-labelledby="report-title"><div class="dialog-body"><button class="close" type="button" data-close="report-dialog" aria-label="Cerrar reporte">×</button><h2 id="report-title">Cuidemos la comunidad.</h2><p id="report-name"></p><form id="report-form"><label for="reason">¿Qué ocurrió?</label><textarea id="reason" name="reason" minlength="5" maxlength="1000" rows="4" required></textarea><p class="small muted">MiDi revisará el reporte. El perfil también quedará bloqueado para vos.</p><button class="button primary" type="submit">Reportar y bloquear</button></form><button id="block-only" class="button secondary" type="button">Solo bloquear este perfil</button><p id="report-error" class="notice error" role="alert" hidden></p></div></dialog>
   <noscript>Para usar Conecta, activá JavaScript en tu navegador.</noscript>
 </body>

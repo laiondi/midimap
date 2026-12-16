@@ -430,3 +430,43 @@ html { scrollbar-gutter: stable; }
 /* Eliminar cuenta: discreto, separado de las acciones principales */
 .account-danger { margin: 1.1rem 0 0; padding-top: .8rem; border-top: 1px solid rgba(0,0,0,.08); text-align: center; font-size: .9rem; }
 .account-danger[hidden] { display: none; }
+
+/* ===== Gestión: sin Conecta, publicidad ni pie de página ===== */
+.is-gestion #download-app-button, .is-gestion .conecta-intro, .is-gestion .app-footer, .is-gestion .site-footer { display: none !important; }
+
+/* ===== Pie: política de privacidad centrada debajo del correo y el teléfono ===== */
+.footer-contact-area { display: grid; justify-items: center; gap: 14px; justify-self: end; min-width: 0; }
+.map-experience .site-footer .footer-contact-area .privacy-link { margin: 0; text-align: center; }
+@media (max-width: 700px) {
+  .footer-contact-area { justify-self: stretch; justify-items: stretch; }
+  .map-experience .site-footer .footer-contact-area .privacy-link { justify-self: center; margin-top: 4px; }
+}
+
+/* ===== Borrar filtros ===== */
+.map-experience .category-filters { display: flex; justify-content: flex-start; align-items: flex-start; gap: 8px; }
+.map-experience .category-filters .category-bar { flex: 0 1 auto; min-width: 0; }
+.clear-filters-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 13px; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: var(--white); font: 650 12px/1 var(--text); cursor: pointer; pointer-events: auto; box-shadow: 0 3px 12px rgb(24 17 70 / .12); }
+.clear-filters-chip .icon { width: 13px; height: 13px; }
+.clear-filters-chip:hover { background: var(--purple); border-color: var(--purple); }
+.clear-filters-chip[hidden] { display: none; }
+.filter-panel-actions { display: flex; gap: 10px; }
+.filter-panel-actions .filter-apply { flex: 1; }
+.filter-reset { min-height: 44px; padding: 0 16px; border: 1px solid var(--map-border); border-radius: 11px; background: transparent; color: var(--map-text); font-weight: 650; cursor: pointer; }
+.filter-reset:hover { background: var(--map-raised); }
+.filter-reset[hidden] { display: none; }
+@media (max-width: 760px) {
+  .clear-filters-chip { min-height: 36px; font-size: 11px; padding-inline: 11px; }
+  .map-experience .category-filters .category-bar { width: auto; }
+}
+
+/* ===== Ficha: la X de cerrar queda siempre visible al bajar ===== */
+.profile-close { position: sticky; top: 0; z-index: 5; height: 0; display: flex; justify-content: flex-end; padding-right: 10px; }
+.profile-close .icon-button { margin-top: 10px; background: var(--white); box-shadow: 0 2px 9px #26164133; }
+
+/* ===== Globitos del mapa con la portada de cada ficha ===== */
+.pin-core.has-photo { background: var(--white); }
+.pin-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.pin-core.has-photo::after { background: var(--white); }
+.map-experience .pin-core.has-photo { box-shadow: 0 0 0 2px var(--category-color), 0 4px 12px rgb(24 17 70 / .25); }
+.map-experience .map-marker.is-selected .pin-core.has-photo { background: var(--white); box-shadow: 0 0 0 3px var(--gold), 0 0 0 10px rgb(255 192 43 / .16), 0 4px 15px #08042080; }
+.advanced-map-filters:not([hidden]) ~ .category-filters .clear-filters-chip { visibility: hidden; }

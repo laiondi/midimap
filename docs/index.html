@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.31">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.32">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -29,7 +29,7 @@
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
-  <script defer src="app.js?v=2.9.24"></script>
+  <script defer src="app.js?v=2.9.32"></script>
   <script defer src="ratings.js?v=2.9.7"></script>
   <script defer src="globe-intro.js?v=2.9.23"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
@@ -38,7 +38,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.8.1"></script>
-  <script defer src="account.js?v=2.9.31"></script>
+  <script defer src="account.js?v=2.9.32"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -158,10 +158,11 @@
         <select id="category-detail"></select>
         <svg class="icon chevron" aria-hidden="true"><use href="#i-down"></use></svg>
       </div></div>
-      <button type="button" class="filter-apply" id="map-filters-apply">Ver resultados</button>
+      <div class="filter-panel-actions"><button type="button" class="filter-reset" data-clear-filters hidden>Borrar filtros</button><button type="button" class="filter-apply" id="map-filters-apply">Ver resultados</button></div>
     </section>
     <div class="category-filters">
       <div class="category-bar" role="group" aria-label="Filtrar por tipo de servicio" id="categories"></div>
+      <button type="button" class="clear-filters-chip" data-clear-filters hidden><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>Borrar filtros</button>
     </div>
     <button type="button" class="directory-launch" id="directory-launch" data-directory-toggle aria-controls="directory-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg><span id="directory-launch-label">Ver directorio</span><span class="directory-count" id="directory-count">0</span></button>
 
@@ -174,7 +175,7 @@
           </div>
           <button type="button" class="directory-close" id="directory-close" aria-label="Cerrar directorio"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
-        <div class="directory-tools"><div class="view-switch" role="group" aria-label="Vista del directorio"><button type="button" data-view="map" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>Mapa</button><button type="button" data-view="list" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>Cuadrícula</button></div><button type="button" class="text-button" id="clear-filters" hidden>Limpiar filtros</button></div>
+        <div class="directory-tools"><div class="view-switch" role="group" aria-label="Vista del directorio"><button type="button" data-view="map" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg>Mapa</button><button type="button" data-view="list" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg>Cuadrícula</button></div><button type="button" class="text-button" id="clear-filters" data-clear-filters hidden>Borrar filtros</button></div>
         <div class="result-list" id="result-list"></div>
       </section>
 
@@ -206,9 +207,9 @@
     </div>
 
     <div class="app-footer">
-      <section id="sponsors" class="sponsors" aria-label="Nos acompañan · Patrocinadores" hidden>
+      <section id="sponsors" class="sponsors" aria-label="Patrocinadores" hidden>
         <div class="sponsor-heading">
-          <h2>Nos acompañan <small id="sponsor-demo" hidden>Ejemplos</small></h2>
+          <h2><span class="sr-only">Patrocinadores</span><small id="sponsor-demo" hidden>Ejemplos</small></h2>
           <div id="sponsor-controls" class="sponsor-controls" role="group" aria-label="Controles de anuncios" hidden>
             <span id="sponsor-position" aria-live="off"></span>
             <button class="icon-button" type="button" id="sponsor-toggle" aria-label="Pausar anuncios"><svg class="icon"><use href="#i-pause"></use></svg></button>
@@ -270,12 +271,12 @@
         </div>
         <div class="view-switch admin-switch" role="group" aria-label="Secciones de gestión">
           <button type="button" data-admin-view="fichas" aria-pressed="true">Fichas</button>
-          <button type="button" data-admin-view="solicitudes" aria-pressed="false">Solicitudes <span id="requests-count" class="notification-count" hidden></span></button>
-          <button type="button" data-admin-view="publicidad" aria-pressed="false">Publicidad</button>
-          <button type="button" data-admin-view="manifesto" aria-pressed="false">Manifiesto</button>
           <button type="button" data-admin-view="oportunidades" aria-pressed="false">Oportunidades <span id="opportunity-requests-count" class="notification-count" hidden></span></button>
+          <button type="button" data-admin-view="solicitudes" aria-pressed="false">Solicitudes <span id="requests-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="app" aria-pressed="false">App</button>
           <button type="button" data-admin-view="seguridad" aria-pressed="false">Seguridad <span id="security-count" class="notification-count" hidden></span></button>
+          <button type="button" data-admin-view="manifesto" aria-pressed="false">Manifiesto</button>
+          <button type="button" data-admin-view="publicidad" aria-pressed="false">Publicidad</button>
         </div>
         <section id="admin-fichas" aria-label="Gestión de fichas">
           <div class="account-form admin-filter" id="review-filter-control">
@@ -378,8 +379,8 @@
         <button type="button" class="text-button about-link" data-open="about">
           <svg class="icon"><use href="#i-info"></use></svg> Sobre el mapa y MiDi
         </button>
-        <a class="privacy-link" href="privacidad.html">Política de privacidad</a>
       </div>
+      <div class="footer-contact-area">
       <address class="footer-contact">
         <div>
           <a href="mailto:serviciosmidi@gmail.ar" aria-label="Enviar un correo a serviciosmidi@gmail.ar"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg><span>serviciosmidi@gmail.ar</span></a>
@@ -388,6 +389,8 @@
           <a href="tel:+543765227371" aria-label="Llamar a MiDi: 0376 522-7371"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg><span>0376 522-7371</span></a>
         </div>
       </address>
+      <a class="privacy-link" href="privacidad.html">Política de privacidad</a>
+      </div>
       <p class="footer-credit"><span id="connection-note" aria-live="polite"></span> Powered by <a href="https://laiondi.github.io/laiondesignstudio/" target="_blank" rel="noopener noreferrer">Laion</a></p>
     </div>
   </footer>

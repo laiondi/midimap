@@ -163,6 +163,8 @@ function paintAccountNav() {
   byId("management-nav").hidden = !canManage;
   byId("opportunities-nav").hidden = canManage || !communityContext?.ficha;
   byId("review-button").hidden = !canManage;
+  // En Gestión no se muestran Conecta, la publicidad ni el pie de página.
+  document.documentElement.classList.toggle("is-gestion", canManage);
 }
 
 async function refreshSession() {

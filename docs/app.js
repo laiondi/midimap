@@ -164,7 +164,7 @@ function renderResults() {
   byId("directory-count").textContent = displayed.length;
   byId("map-profile-count").textContent = catalogProblem ? "No se pudieron cargar los perfiles · abrí el directorio para reintentar" : catalogLoading ? "Cargando perfiles…" : countText(displayed.length) + (searchLoose ? (displayed.length === 1 ? " parecido" : " parecidos") + " a tu búsqueda" : hasFilters() ? (displayed.length === 1 ? " encontrado" : " encontrados") : " para conectar");
   byId("map-scope").textContent = state.town ? towns[state.town].label : "Toda Misiones";
-  byId("clear-filters").hidden = !hasFilters();
+  for (const button of selectAll("[data-clear-filters]")) button.hidden = !hasFilters();
   byId("search-clear").hidden = !state.query;
   resultList.innerHTML = displayed.length ? displayed.map(cardMarkup).join("") : emptyMarkup();
   resultList.scrollTop = 0;
@@ -423,9 +423,9 @@ function openProfile(profile) {
     : "";
   activeProfile = profile;
   profileBody.style.cssText = categoryStyle(category);
-  profileBody.innerHTML = `<div class="profile-cover">
+  profileBody.innerHTML = `<form method="dialog" class="profile-close"><button class="icon-button" type="submit" aria-label="Cerrar ficha" autofocus>${icon("close")}</button></form>
+    <div class="profile-cover">
       ${coverImage(profile, "cover-image")}
-      <form method="dialog"><button class="icon-button" type="submit" aria-label="Cerrar ficha" autofocus>${icon("close")}</button></form>
     </div>
     <div class="profile-content">
       <div class="profile-category"><i class="category-dot"></i>${category.label}${categoryNote}</div>
@@ -597,7 +597,7 @@ byId("search-clear").addEventListener("click", () => {
   renderResults();
   searchInput.focus();
 });
-byId("clear-filters").addEventListener("click", () => {
+for (const button of selectAll("[data-clear-filters]")) button.addEventListener("click", () => {
   resetFilters();
   searchInput.focus();
 });
@@ -921,6 +921,12 @@ function townPopup(profiles, title) {
   return content;
 }
 
+// Portada que cargó cada persona, para mostrarla dentro del globito del mapa.
+function pinPhoto(profile) {
+  if (!profile.photoUrl) return "";
+  return /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(profile.photoUrl) ? profile.photoUrl : safeWebUrl(profile.photoUrl) || "";
+}
+
 function renderPins() {
   if (!map || !Number.isFinite(map.getZoom()) || state.view !== "map" || !["explore", "saved"].includes(state.section)) return;
   markerLayer.clearLayers();
@@ -931,7 +937,8 @@ function renderPins() {
     const townName = towns[first.town].label;
     const category = categories[first.category];
     const title = precise ? (grouped ? `${countText(profiles.length)} en el mismo punto` : first.name) : `${countText(profiles.length)} con ubicación por localidad en ${townName}`;
-    const mark = grouped ? profiles.length : icon(category.icon);
+    const photo = grouped ? "" : pinPhoto(first);
+    const mark = grouped ? profiles.length : photo ? `<img class="pin-photo" src="${escapeHtml(photo)}" alt="" decoding="async">` : icon(category.icon);
     const nearbyTowns = [...new Set(profiles.map((profile) => towns[profile.town].label.replace("Leandro N. ", "")))];
     const label = displayed.length > 1 && map.getZoom() < 9.75 && nearbyTowns.length <= 2
       ? `<span class="pin-label">${escapeHtml(nearbyTowns.join(" y "))}</span>`
@@ -940,12 +947,18 @@ function renderPins() {
     const marker = L.marker(point, {
       icon: L.divIcon({
         className, iconSize: [34, 36], iconAnchor: [17, 35], popupAnchor: [0, -35], tooltipAnchor: [0, -16],
-        html: `<span class="pin-core" style="${categoryStyle(category)}">${mark}</span>${label}`,
+        html: `<span class="pin-core${photo ? " has-photo" : ""}" style="${categoryStyle(category)}">${mark}</span>${label}`,
       }),
       title,
       riseOnHover: true,
     }).addTo(markerLayer);
     marker.getElement()?.setAttribute("aria-label", title);
+    // Si la portada no carga, se vuelve al ícono del rubro.
+    marker.getElement()?.querySelector(".pin-photo")?.addEventListener("error", (event) => {
+      const core = event.target.parentElement;
+      core.classList.remove("has-photo");
+      core.innerHTML = icon(category.icon);
+    }, { once: true });
     marker.on("mouseover focus", () => setHighlight(profiles.map((profile) => profile.id)));
     marker.on("mouseout blur", () => setHighlight([]));
     if (grouped) {

@@ -638,7 +638,7 @@ async function loadStats() {
   const n = (value) => Number(value || 0).toLocaleString("es-AR");
   const t = data.totales || {};
   const tiles = [["Visitas al mapa", t.visitas], ["Fichas abiertas", t.vistas], ["Contactos", t.contactos, "Clics en correo, teléfono, WhatsApp, web o redes"],
-    ["Solicitudes recibidas", t.solicitudes], ["Fichas aprobadas", t.aprobadas], ["En el mapa ahora", t.publicadas, "Fichas publicadas en este momento"]];
+    ["Fichas que pidieron revisión", t.solicitudes, "Cada ficha cuenta una vez, aunque la hayan enviado varias veces. No cuentan las fichas eliminadas."], ["Fichas aprobadas", t.aprobadas, "Cada ficha cuenta una vez, aunque se haya vuelto a aprobar tras una edición. No cuentan las fichas eliminadas."], ["En el mapa ahora", t.publicadas, "Fichas publicadas en este momento"]];
   const series = data.por_dia || [];
   const max = Math.max(1, ...series.map((d) => d.visitas));
   const bars = series.map((d) => {

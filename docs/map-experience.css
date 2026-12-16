@@ -470,3 +470,27 @@ html { scrollbar-gutter: stable; }
 .map-experience .pin-core.has-photo { box-shadow: 0 0 0 2px var(--category-color), 0 4px 12px rgb(24 17 70 / .25); }
 .map-experience .map-marker.is-selected .pin-core.has-photo { background: var(--white); box-shadow: 0 0 0 3px var(--gold), 0 0 0 10px rgb(255 192 43 / .16), 0 4px 15px #08042080; }
 .advanced-map-filters:not([hidden]) ~ .category-filters .clear-filters-chip { visibility: hidden; }
+
+/* ===== Ventanas (Mi ficha y otras): la X de cerrar queda fija al bajar ===== */
+.modal .modal-close { position: sticky; top: 11px; z-index: 6; height: 0; display: flex; justify-content: flex-end; margin: -17px -17px 17px 0; }
+.modal .modal-close .icon-button { background: var(--white); box-shadow: 0 2px 9px #26164133; }
+
+/* ===== Mi ficha: más aire entre elementos ===== */
+#editor-dialog .editor-status { margin-top: 12px; }
+#editor-dialog #draft-required-help { margin-top: 10px; line-height: 1.5; }
+#draft-form { gap: 10px; }
+#draft-form fieldset { gap: 10px; }
+#draft-form .field-help { margin-top: 2px; line-height: 1.5; }
+#draft-form .field-help + label, #draft-form .field-help + .form-row, #draft-form .field-help + details, #draft-form .field-help + .consent-check { margin-top: 12px; }
+#draft-form .form-row { gap: 14px; margin-block: 6px; }
+#draft-form .form-row label { margin-bottom: 8px; }
+#draft-form label { margin-top: 6px; }
+#draft-form .consent-check { margin-top: 10px; line-height: 1.45; }
+#draft-form .editor-section { padding-top: 22px; margin-top: 18px; gap: 10px; }
+#draft-form .editor-section h3 { margin-bottom: 2px; }
+#draft-form .location-details { margin-top: 10px; }
+#draft-form .location-details[open] { display: grid; gap: 10px; }
+#draft-form .location-actions { margin: 4px 0; }
+@media (max-width: 560px) { .modal .modal-close { margin: -9px -9px 9px 0; } #draft-form .form-row { grid-template-columns: minmax(0, 1fr); } }
+#draft-form .form-row > div { display: flex; flex-direction: column; }
+#draft-form .form-row > div > :is(input, select) { margin-top: auto; }

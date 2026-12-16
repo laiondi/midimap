@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Encontrá profesionales del diseño, talleres de producción, equipos en alquiler y espacios de trabajo en Misiones.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org; connect-src 'self' https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co wss://faqjeeyeestvbaxrmzwu.supabase.co https://tiles.openfreemap.org https://apis.datos.gob.ar https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org; connect-src 'self' https://faqjeeyeestvbaxrmzwu.supabase.co https://faqjeeyeestvbaxrmzwu.storage.supabase.co wss://faqjeeyeestvbaxrmzwu.supabase.co https://tiles.openfreemap.org https://apis.datos.gob.ar https://nominatim.openstreetmap.org https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self'">
   <meta name="theme-color" content="#f7f6f2">
   <script src="frame-guard.js?v=2.9.25"></script>
   <script defer src="captcha.js?v=2.9.27"></script>
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.32">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.33">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -29,7 +29,7 @@
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
-  <script defer src="app.js?v=2.9.32"></script>
+  <script defer src="app.js?v=2.9.33"></script>
   <script defer src="ratings.js?v=2.9.7"></script>
   <script defer src="globe-intro.js?v=2.9.23"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
@@ -37,8 +37,8 @@
   <script defer src="notifications.js?v=2.8.1"></script>
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
-  <script defer src="profile-editor.js?v=2.8.1"></script>
-  <script defer src="account.js?v=2.9.32"></script>
+  <script defer src="profile-editor.js?v=2.9.33"></script>
+  <script defer src="account.js?v=2.9.33"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -542,7 +542,7 @@
             <div class="location-actions"><button id="find-address" type="button" class="button secondary">Buscar dirección</button><button id="use-my-location" type="button" class="button secondary">Usar mi ubicación</button><button id="clear-location" type="button" class="text-button">Quitar punto exacto</button></div>
             <p id="location-status" class="field-help" role="status">Tocá el mapa o arrastrá el pin para señalar el lugar.</p><div id="location-results" class="location-results"></div>
             <div id="owner-location-map" class="owner-location-map" aria-label="Mapa para elegir la ubicación de tu ficha"></div>
-            <p class="field-help location-source">Búsqueda de direcciones: <a href="https://www.argentina.gob.ar/georef" target="_blank" rel="noopener noreferrer">Servicio Georef</a>. Confirmá la posición sugerida en el mapa.</p>
+            <p class="field-help location-source">Búsqueda de direcciones: <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> y <a href="https://www.argentina.gob.ar/georef" target="_blank" rel="noopener noreferrer">Servicio Georef</a>. Confirmá la posición sugerida en el mapa.</p>
             <div class="form-row">
               <div><label for="draft-lat">Latitud <span class="field-meta">Opcional · completá ambas coordenadas</span></label><input id="draft-lat" name="latitud" type="number" step="any" min="-28.4" max="-25.3" placeholder="-27.37"></div>
               <div><label for="draft-lon">Longitud <span class="field-meta">Opcional · completá ambas coordenadas</span></label><input id="draft-lon" name="longitud" type="number" step="any" min="-56.3" max="-53.3" placeholder="-55.90"></div>

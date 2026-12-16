@@ -326,7 +326,7 @@ function editorStatus() {
   byId("draft-submit").hidden = reviewing;
   byId("draft-submit").disabled = busy;
   byId("draft-save").disabled = busy;
-  byId("draft-photo").disabled = !ownerDraft?.id || reviewing || busy;
+  byId("draft-photo").disabled = reviewing || busy;
   byId("draft-withdraw").hidden = !reviewing;
   byId("draft-pause").hidden = !ownerPublic;
   byId("draft-delete").hidden = !ownerDraft?.id;
@@ -347,7 +347,7 @@ function editorStatus() {
   note.hidden = !ownerDraft?.nota_revision;
   note.textContent = ownerDraft?.nota_revision || "";
   byId("photo-help").textContent = ownerDraft?.id ? "Una imagen JPG, PNG o WebP."
-    : "Guardá un borrador para habilitar la subida de fotos.";
+    : "Una imagen JPG, PNG o WebP. Al subirla se guarda un borrador de tu ficha.";
 }
 
 function updateProductionFields() {
@@ -413,14 +413,14 @@ async function showEditor() {
 
 function updateMediaControls() {
   const reviewing = ownerDraft?.estado === "en_revision";
-  const locked = !ownerDraft?.id || reviewing || busyPanels.has(editorDialog);
+  const locked = reviewing || busyPanels.has(editorDialog);
   const professional = byId("draft-type").value === "profesional";
   byId("draft-gallery").disabled = locked || ownerGallery.length >= 4;
-  byId("gallery-status").textContent = !ownerDraft?.id ? "Guardá un borrador para habilitar la galería." : ownerGallery.length + " de 4 imágenes.";
+  byId("gallery-status").textContent = ownerGallery.length + " de 4 imágenes.";
   byId("cv-section").hidden = !professional;
-  byId("draft-cv").disabled = locked || !professional || ownerDraft?.tipo_perfil !== "profesional";
+  byId("draft-cv").disabled = locked || !professional;
   byId("remove-cv").hidden = !ownerCv;
-  byId("cv-status").textContent = !ownerDraft?.id || ownerDraft.tipo_perfil !== "profesional" ? "Guardá el borrador como profesional independiente para habilitar el CV." : ownerCv ? "CV cargado. Guardá el borrador para conservar los cambios." : "Todavía no agregaste un CV.";
+  byId("cv-status").textContent = ownerCv ? "CV cargado. Guardá el borrador para conservar los cambios." : "Todavía no agregaste un CV.";
 }
 
 async function paintOwnerMedia() {
@@ -474,10 +474,13 @@ async function paintReviewMedia(entry) {
 }
 
 async function uploadGallery(files, replacement = null) {
-  if (!files.length || !ownerDraft || busyPanels.has(editorDialog)) return;
-  const ownerId = sessionUser?.id, draftId = ownerDraft.id;
+  if (!files.length || !sessionUser || busyPanels.has(editorDialog)) return;
+  const ownerId = sessionUser?.id;
+  let draftId = ownerDraft?.id;
   if (replacement === null && files.length + ownerGallery.length > 4) { feedback("editor-message", "La galería admite hasta 4 imágenes. Quitá alguna o elegí menos archivos.", true); return; }
   await runAction(editorDialog, "editor-message", async () => {
+    if (!await ensureOwnerDraft()) return;
+    draftId = ownerDraft.id;
     try {
       for (const file of files) {
         const image = await convertirFoto(file);
@@ -507,12 +510,15 @@ byId("owner-gallery-slots").addEventListener("click", event => {
 });
 byId("draft-cv").addEventListener("change", event => {
   const file = event.target.files?.[0]; event.target.value = "";
-  if (!file || !ownerDraft || busyPanels.has(editorDialog)) return;
-  const ownerId = sessionUser?.id, draftId = ownerDraft.id;
+  if (!file || !sessionUser || busyPanels.has(editorDialog)) return;
+  const ownerId = sessionUser?.id;
+  let draftId = ownerDraft?.id;
   void runAction(editorDialog, "editor-message", async () => {
     if (file.size > 5_000_000 || (file.type && file.type !== "application/pdf")) throw Error("Elegí un PDF de hasta 5 MB.");
     const prefix = new TextDecoder().decode(await file.slice(0, 8).arrayBuffer());
     if (!/^%PDF-(1\.[0-7]|2\.0)/.test(prefix)) throw Error("El archivo no es un PDF válido.");
+    if (!await ensureOwnerDraft(true)) return;
+    draftId = ownerDraft.id;
     if (sessionUser?.id !== ownerId || ownerDraft?.id !== draftId) return;
     const path = await backend.uploadCv(new Blob([file], {type: "application/pdf"}));
     if (sessionUser?.id !== ownerId || ownerDraft?.id !== draftId) return;
@@ -814,6 +820,25 @@ function continueAccess() {
 byId("draft-category").addEventListener("change", updateProductionFields);
 byId("draft-type").addEventListener("change", () => { updateMediaControls(); void paintOwnerMedia(); });
 
+// Para subir fotos, galería o CV hace falta que la ficha exista: si todavía no se guardó,
+// se guarda sola como borrador (con lo que se haya completado) antes de subir el archivo.
+async function ensureOwnerDraft(forCv = false) {
+  if (ownerDraft?.id && (!forCv || ownerDraft.tipo_perfil === "profesional")) return true;
+  const ownerId = sessionUser?.id;
+  const model = ownerModel();
+  isInputValid(model, false);
+  const saved = await backend.save(ownerDraft?.version ?? 0, model);
+  if (sessionUser?.id !== ownerId) return false;
+  if (model.acepta_publicar) await backend.acceptPolicy("privacidad", PRIVACY_POLICY_VERSION).catch(() => {});
+  ownerDraft = saved;
+  ownerGallery = [...(saved.galeria_rutas || [])];
+  ownerCv = saved.cv_ruta || "";
+  ownerEditorBaseline = ownerEditorSnapshot();
+  editorStatus();
+  void refreshCommunity();
+  return true;
+}
+
 editorForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const sending = event.submitter?.value === "submit";
@@ -851,9 +876,11 @@ editorForm.addEventListener("input", (event) => event.target.removeAttribute("ar
 byId("draft-photo").addEventListener("change", (event) => {
   const file = event.target.files?.[0];
   event.target.value = "";
-  if (!file || !ownerDraft) return;
+  if (!file || !sessionUser) return;
   void runAction(editorDialog, "editor-message", async () => {
-    const owner = sessionUser?.id, draft = ownerDraft?.id;
+    const owner = sessionUser?.id;
+    if (!await ensureOwnerDraft()) return;
+    const draft = ownerDraft?.id;
     try {
       const image = await convertirFoto(file);
       if (sessionUser?.id !== owner || ownerDraft?.id !== draft) return;

@@ -499,3 +499,11 @@ html { scrollbar-gutter: stable; }
 .map-experience .town-cluster .pin-core { background: var(--ink); color: var(--white); border-color: #fffefa; font: 700 14px/1 var(--text); }
 .map-experience .town-cluster .pin-core::after { background: var(--ink); }
 .map-experience .town-cluster:hover .pin-core, .map-experience .town-cluster:focus-visible .pin-core { background: var(--purple); }
+
+/* Referencias del mapa (abajo a la izquierda) */
+.map-experience .map-hint { gap: 12px; font: 500 11px/1.2 var(--text); color: var(--map-text); max-width: none; padding: 7px 11px; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.legend-dot { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; font: 700 8px/1 var(--text); font-style: normal; }
+.legend-dot--exact { background: var(--purple); border: 2px solid #fffefa; box-shadow: 0 0 0 1px var(--purple); }
+.legend-dot--approx { background: #fffefa; border: 1.5px dashed #716b7f; }
+.legend-dot--town { background: var(--ink); color: var(--white); width: 16px; height: 16px; }

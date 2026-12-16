@@ -30,7 +30,7 @@ let ownerMediaRequest = 0;
 let ownerPublic = false;
 let reviewQueue = [];
 let reviewSelection = null;
-let adminView = "solicitudes";
+let adminView = "resumen";
 let mfaFactors = null;
 let mfaFactorId = null;
 let sessionVersion = 0;
@@ -200,7 +200,7 @@ async function refreshSession() {
     clearManifestoEditor();
     clearCommunity();
     configureNotifications(false);
-    adminView = "solicitudes";
+    adminView = "resumen";
     accessCodeEmail = "";
     if (editorDialog.open) editorDialog.close();
     if (state.section === "management") setSection("explore");
@@ -632,6 +632,103 @@ async function renderQueue() {
   paintRequestNotifications();
 }
 
+// ===== Resumen (Gestión) =====
+// Junta lo que ya existe: avisos pendientes, la cola de solicitudes y las estadísticas.
+function paintDashboardCounts() {
+  if (typeof adminNotifications === "undefined" || byId("admin-resumen").hidden) return;
+  const count = (types) => adminNotifications.filter((row) => types.includes(row.tipo)).length;
+  const requests = count(["alta", "modificacion"]), images = count(["imagen"]), reports = count(["reporte"]), opportunities = count(["oportunidad"]);
+  byId("dash-requests").textContent = String(requests);
+  byId("dash-images").textContent = String(images);
+  byId("dash-reports").textContent = String(reports);
+  const total = requests + images + reports + opportunities;
+  byId("dash-title").textContent = total ? `Hay ${total} ${total === 1 ? "cosa" : "cosas"} para revisar.` : "No hay nada pendiente.";
+  const alerts = [];
+  if (images) alerts.push(["image", `${images} ${images === 1 ? "imagen para revisar" : "imágenes para revisar"}`, "El análisis automático no pudo decidir.", "alert"]);
+  if (reports) alerts.push(["flag", `${reports} ${reports === 1 ? "reporte de contenido" : "reportes de contenido"}`, "Revisalos en Seguridad.", "warn"]);
+  if (opportunities) alerts.push(["briefcase", `${opportunities} ${opportunities === 1 ? "oportunidad para aprobar" : "oportunidades para aprobar"}`, "Están en Oportunidades.", "info"]);
+  const icons = {
+    image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  };
+  byId("dash-alerts").innerHTML = alerts.length
+    ? alerts.map(([icon, title, text, tone]) => '<div class="dash-alert"><span class="dash-alert-icon dash-alert-icon--' + tone + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[icon] + "</svg></span><div><strong>" + escapeHtml(title) + "</strong><span>" + escapeHtml(text) + "</span></div></div>").join("")
+    : '<p class="dash-empty">Sin alertas pendientes.</p>';
+}
+
+async function loadDashboard() {
+  byId("dash-date").textContent = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+  paintDashboardCounts();
+  const [queue, stats] = await Promise.all([
+    backend.queue("en_revision").catch(() => null),
+    backend.metricsSummary(56).catch(() => null),
+  ]);
+  if (byId("admin-resumen").hidden) return;
+  paintDashboardCounts();
+  // Solicitudes pendientes
+  const box = byId("dash-requests-table");
+  if (!queue) box.innerHTML = '<p class="dash-empty">No se pudieron cargar las solicitudes.</p>';
+  else if (!queue.length) box.innerHTML = '<p class="dash-empty">No hay solicitudes pendientes.</p>';
+  else {
+    const kinds = new Map((typeof adminNotifications === "undefined" ? [] : adminNotifications).map((row) => [row.ficha, row.tipo]));
+    const ago = (iso) => {
+      const hours = Math.max(0, (Date.now() - new Date(iso).getTime()) / 36e5);
+      if (hours < 1) return "hace un rato";
+      if (hours < 24) return `hace ${Math.round(hours)} h`;
+      const days = Math.round(hours / 24);
+      return days === 1 ? "ayer" : `hace ${days} días`;
+    };
+    // La evaluación automática (cuando exista) llega en entry.evaluacion = {resultado, motivo}.
+    const tones = { cumple: "good", revisar: "warn", no_cumple: "alert" };
+    const chip = (entry) => {
+      const evaluation = entry.evaluacion;
+      if (evaluation?.resultado) return '<span class="dash-chip dash-chip--' + (tones[evaluation.resultado] || "info") + '">' + escapeHtml(evaluation.etiqueta || evaluation.resultado) + "</span>";
+      const edit = kinds.get(entry.id) === "modificacion";
+      return '<span class="dash-chip dash-chip--' + (edit ? "info" : "new") + '">' + (edit ? "Edición" : "Nueva") + "</span>";
+    };
+    box.innerHTML = '<table class="dash-table"><thead><tr><th scope="col" style="width:30%">Ficha</th><th scope="col" style="width:24%">Rubro</th><th scope="col" style="width:16%">Localidad</th><th scope="col" style="width:14%">Enviada</th><th scope="col" style="width:16%">Estado</th></tr></thead><tbody>' +
+      queue.slice(0, 6).map((entry) => '<tr><th scope="row"><button type="button" class="dash-link" data-dash-review="' + escapeHtml(entry.id) + '">' + escapeHtml(entry.nombre || "Ficha sin nombre") + "</button><small>" + escapeHtml(communityLabels[entry.tipo_perfil] || "Profesional independiente") + "</small></th><td>" +
+        escapeHtml(categories[entry.categoria]?.label || "–") + "</td><td>" + escapeHtml(towns[entry.localidad]?.label || "–") + "</td><td>" + escapeHtml(entry.actualizada ? ago(entry.actualizada) : "–") + "</td><td>" + chip(entry) + "</td></tr>").join("") +
+      "</tbody></table>" + (queue.length > 6 ? '<p class="dash-note">Y ' + (queue.length - 6) + " más.</p>" : "");
+  }
+  // Estadísticas
+  const t = stats?.totales || {};
+  byId("dash-published").textContent = stats ? Number(t.publicadas || 0).toLocaleString("es-AR") : "–";
+  const days = stats?.por_dia || [];
+  const last7 = days.slice(-7);
+  const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key] || 0), 0);
+  byId("dash-visits").textContent = stats ? sum(last7, "visitas").toLocaleString("es-AR") : "–";
+  byId("dash-contacts").textContent = stats ? `Visitas · ${sum(last7, "contactos").toLocaleString("es-AR")} contactos` : "Visitas";
+  const weeks = [];
+  for (let end = days.length; end > 0 && weeks.length < 8; end -= 7) weeks.unshift(sum(days.slice(Math.max(0, end - 7), end), "visitas"));
+  const max = Math.max(1, ...weeks);
+  byId("dash-weeks").innerHTML = stats
+    ? '<div class="dash-bars" role="img" aria-label="Visitas por semana: ' + weeks.join(", ") + '">' + weeks.map((value, i) => '<div class="dash-bar' + (i === weeks.length - 1 ? " is-current" : "") + '"><span>' + value.toLocaleString("es-AR") + '</span><i style="height:' + Math.max(2, Math.round(value / max * 100)) + '%"></i></div>').join("") +
+      '</div><div class="dash-axis"><span>Hace ' + weeks.length + ' semanas</span><span>Esta semana</span></div>'
+    : '<p class="dash-empty">No se pudieron cargar las estadísticas.</p>';
+  // Buscado y no encontrado (últimos 30 días)
+  const missingTotals = new Map();
+  if (stats) {
+    const recent = await backend.metricsSummary(30).catch(() => null);
+    for (const row of recent?.sin_resultados || []) missingTotals.set(row.termino, Number(row.cantidad || 0));
+  }
+  const missing = [...missingTotals].slice(0, 5);
+  const top = Math.max(1, ...missing.map(([, n]) => n));
+  byId("dash-missing").innerHTML = missing.length
+    ? missing.map(([term, n]) => '<div class="dash-missing-row"><span>' + escapeHtml(term) + '</span><i><b style="width:' + Math.round(n / top * 100) + '%"></b></i><em>' + n + "</em></div>").join("")
+    : '<p class="dash-empty">' + (stats ? "No hubo búsquedas sin resultados." : "No se pudieron cargar las búsquedas.") + "</p>";
+}
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-dash-review]");
+  if (!button || busyPanels.has(managementPanel)) return;
+  void runAction(managementPanel, "review-message", async () => {
+    await renderAdmin("solicitudes");
+    await chooseReview(button.dataset.dashReview);
+  }, "No se pudo abrir la solicitud.");
+});
+
 // ===== Estadísticas (Gestión) =====
 async function loadStats() {
   const days = Number(byId("stats-days").value) || 30;
@@ -667,7 +764,7 @@ byId("stats-days").addEventListener("change", () => {
 });
 
 async function renderAdmin(view) {
-  if (!["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"].includes(view)) return;
+  if (!["resumen", "fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"].includes(view)) return;
   adminView = view;
   byId("review-verification").hidden = true;
   clearMfa();
@@ -679,14 +776,18 @@ async function renderAdmin(view) {
   byId("admin-app").hidden = view !== "app";
   byId("admin-seguridad").hidden = view !== "seguridad";
   byId("admin-estadisticas").hidden = view !== "estadisticas";
+  byId("admin-resumen").hidden = view !== "resumen";
+  // En el Resumen la barra de avisos sobra: el propio resumen muestra lo pendiente.
+  select(".notifications-summary", managementPanel).hidden = view === "resumen";
   byId("review-filter-control").hidden = view === "solicitudes";
   byId("review-filter").value = view === "solicitudes" ? "en_revision" : "";
-  for (const name of ["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"]) {
+  for (const name of ["resumen", "fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"]) {
     select('[data-admin-view="' + name + '"]', managementPanel).setAttribute("aria-pressed", name === view);
   }
   await refreshAdminNotifications(false);
   if (view === "seguridad") { await loadSafetyAdmin(); }
   else if (view === "estadisticas") { await loadStats(); }
+  else if (view === "resumen") { await loadDashboard(); }
   else if (view === "oportunidades") { await renderOpportunityAdmin(); }
   else if (view === "app") { await loadAppAdmin(); }
   else if (view === "publicidad") {

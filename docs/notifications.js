@@ -28,6 +28,7 @@ function paintRequestNotifications() {
   const summary = byId("notifications-summary");
   const text = pending ? `${profilePending + opportunityPending} solicitudes · ${securityPending} ${securityPending === 1 ? "alerta de seguridad pendiente" : "alertas de seguridad pendientes"} · ${unread} ${unread === 1 ? "aviso sin resolver o leer" : "avisos sin resolver o leer"}.` : "No hay solicitudes ni alertas pendientes.";
   if (summary.textContent !== text) summary.textContent = text;
+  if (typeof paintDashboardCounts === "function") paintDashboardCounts();
   for (const card of selectAll("[data-opportunity-card]")) {
     const row = adminNotifications.find(row => row.tipo === "oportunidad" && row.ficha === card.dataset.opportunityCard);
     const unread = Boolean(row && !row.leida);

@@ -234,6 +234,11 @@ function backendSupabase() {
     save: (version, model) => mutate("guardar_ficha", { p_version: version, p_datos: model }),
     submit: (draft) => mutate("enviar_a_revision", { p_version: draft.version }),
     acceptPolicy: (document, version) => rpc("registrar_consentimiento", { p_documento: document, p_version: version }),
+    // Medición anónima: si falla, no interrumpe nada.
+    track: (evento, ficha = null) => { client.rpc("registrar_metrica", { p_evento: evento, p_ficha: ficha }).then(() => {}, () => {}); },
+    logSearch: (term, results) => { client.rpc("registrar_busqueda", { p_termino: term, p_resultados: results }).then(() => {}, () => {}); },
+    metricsSummary: (days) => rpc("metricas_resumen", { p_dias: days }),
+    myMetrics: () => rpc("mis_metricas"),
     withdraw: (draft) => mutate("retirar_de_revision", { p_version: draft.version }),
     pause: (draft) => mutate("pausar_ficha", { p_ficha: draft.id, p_version: draft.version }),
     resolve: (draft, approved, note) => mutate("resolver_revision", {
@@ -608,6 +613,23 @@ function backendDemo() {
     },
     submit: async (draft) => { requireOwner(); return transition(draft, (row) => { row.estado = "en_revision"; row.nota_revision = null; }); },
     acceptPolicy: async () => true,
+    track: () => {},
+    logSearch: () => {},
+    myMetrics: async () => ({ vistas: 12, contactos: 3 }),
+    metricsSummary: async (days) => {
+      moderation();
+      const today = new Date();
+      const porDia = Array.from({ length: days }, (_, i) => {
+        const d = new Date(today); d.setDate(d.getDate() - (days - 1 - i));
+        const visitas = 20 + ((i * 37) % 45);
+        return { dia: d.toISOString().slice(0, 10), visitas, vistas: Math.round(visitas * .8), contactos: (i * 7) % 6 };
+      });
+      const sum = (k) => porDia.reduce((t, d) => t + d[k], 0);
+      const fichas = Object.values(read().published).slice(0, 5).map((row, i) => ({ id: row.id, nombre: row.nombre, vistas: 60 - i * 9, contactos: 9 - i }));
+      return { dias: days, por_dia: porDia, totales: { visitas: sum("visitas"), vistas: sum("vistas"), contactos: sum("contactos"), solicitudes: 6, aprobadas: 4, publicadas: Object.keys(read().published).length },
+        fichas, busquedas: [{ termino: "imprenta", cantidad: 31, sin_resultados: 0 }, { termino: "logo", cantidad: 24, sin_resultados: 0 }, { termino: "corte laser", cantidad: 17, sin_resultados: 17 }, { termino: "fotografia", cantidad: 12, sin_resultados: 3 }],
+        sin_resultados: [{ termino: "corte laser", cantidad: 17 }, { termino: "bordado", cantidad: 9 }, { termino: "fotografia", cantidad: 3 }] };
+    },
     withdraw: async (draft) => transition(draft, (row) => { row.estado = "borrador"; }),
     pause: async (draft) => transition(draft, (row, storage) => {
       row.estado = "pausada";

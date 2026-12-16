@@ -24,6 +24,7 @@ Directorio público de profesionales del diseño, talleres de producción, alqui
 **Gestión (administradores, con segundo factor obligatorio)**
 - Aprobar o pedir cambios en fichas y oportunidades, editar el manifiesto, administrar la publicidad.
 - Seguridad: imágenes moderadas automáticamente (sin alertas / revisión / bloqueadas), reportes, quitar recomendaciones y suspender cuentas.
+- Estadísticas anónimas: visitas, fichas más vistas, contactos, lo más buscado y lo buscado que no está en el mapa.
 
 **MiDi Conecta** ([`docs/conecta/`](docs/conecta))
 - App web instalable (PWA). Con una ficha aprobada, la persona activa su participación y desliza perfiles: si el interés es mutuo, hay *match* y se ven los contactos. Permite bloquear y reportar.

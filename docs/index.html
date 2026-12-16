@@ -25,11 +25,11 @@
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
-  <script defer src="backend.js?v=2.9.31"></script>
+  <script defer src="backend.js?v=2.9.35"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
-  <script defer src="app.js?v=2.9.34"></script>
+  <script defer src="app.js?v=2.9.35"></script>
   <script defer src="ratings.js?v=2.9.7"></script>
   <script defer src="globe-intro.js?v=2.9.23"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
@@ -38,7 +38,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.9.33"></script>
-  <script defer src="account.js?v=2.9.33"></script>
+  <script defer src="account.js?v=2.9.35"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -277,6 +277,7 @@
           <button type="button" data-admin-view="seguridad" aria-pressed="false">Seguridad <span id="security-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="manifesto" aria-pressed="false">Manifiesto</button>
           <button type="button" data-admin-view="publicidad" aria-pressed="false">Publicidad</button>
+          <button type="button" data-admin-view="estadisticas" aria-pressed="false">Estadísticas</button>
         </div>
         <section id="admin-fichas" aria-label="Gestión de fichas">
           <div class="account-form admin-filter" id="review-filter-control">
@@ -328,6 +329,11 @@
           </form>
         </section>
         <section id="admin-oportunidades" aria-label="Gestión de oportunidades" hidden><div class="community-heading"><div><h2>Oportunidades</h2><p class="field-help">Revisá las publicaciones de la comunidad antes de aprobarlas.</p></div><label>Estado<select id="admin-opportunity-status"><option value="en_revision">En revisión</option><option value="">Todas</option><option value="publicada">Publicadas</option><option value="correcciones">Con correcciones</option><option value="cerrada">Cerradas</option><option value="borrador">Borradores</option></select></label></div><div id="admin-opportunity-list" class="opportunity-list"></div></section>
+        <section id="admin-estadisticas" class="stats-panel" aria-labelledby="stats-title" hidden>
+          <div class="stats-heading"><div><h2 id="stats-title">Estadísticas</h2><p class="field-help">Datos anónimos: no se registra quién visita, busca ni contacta. No cuentan las visitas de Gestión ni las de cada persona a su propia ficha.</p></div>
+            <label>Período <select id="stats-days"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label></div>
+          <div id="stats-body" aria-live="polite"></div>
+        </section>
         <section id="admin-app" aria-label="Gestión de Conecta" hidden><h2>MiDi Conecta</h2><p class="field-help">Conecta se abre desde la web y se puede agregar a la pantalla de inicio del teléfono. Las cuentas y las fichas se comparten con el mapa.</p><p><a class="button secondary" href="conecta/" target="_blank" rel="noopener noreferrer">Abrir MiDi Conecta</a></p><h3 class="community-subheading">Reportes de perfiles en Conecta</h3><p class="field-help">Podés revisar los reportes y pausar o eliminar una ficha desde Fichas cuando corresponda.</p><div id="app-reports" class="admin-list"></div></section>
         <section id="admin-seguridad" aria-label="Seguridad y moderación de imágenes" hidden>
           <div class="community-heading"><div><h2>Seguridad</h2><p class="field-help">La clasificación automática ayuda a revisar. No garantiza detectar todos los contenidos. Las alertas necesitan una decisión de MiDi.</p></div>
@@ -487,6 +493,27 @@
       <div class="editor-status" id="editor-status"></div>
       <p id="review-note" class="revision-note" hidden></p>
       <p id="draft-required-help" class="field-help">Los campos marcados como obligatorios se necesitan para enviar la ficha a revisión. Podés guardar un borrador incompleto.</p>
+      <div id="owner-stats" class="owner-stats" hidden>
+        <p><strong id="owner-stats-views">0</strong> <span>personas abrieron tu ficha</span></p>
+        <p><strong id="owner-stats-contacts">0</strong> <span>te contactaron desde el mapa</span></p>
+        <small>Últimos 30 días</small>
+      </div>
+      <details class="ficha-guide">
+        <summary>Cómo armar una buena ficha</summary>
+        <div class="ficha-guide-body">
+          <p>Las fichas completas aparecen más en las búsquedas y se aprueban más rápido.</p>
+          <ul>
+            <li><strong>Nombre claro.</strong> El de tu emprendimiento o tu nombre profesional, sin frases ni emojis. <em>Ej.: «Estudio Yerba», «Laura Gómez Diseño».</em></li>
+            <li><strong>Servicios concretos.</strong> Qué hacés, en pocas palabras y como lo buscaría alguien. <em>Ej.: «Identidad de marca, packaging y etiquetas»</em> en lugar de «Soluciones creativas».</li>
+            <li><strong>Una descripción que responda tres preguntas:</strong> qué hacés, para quién trabajás y cómo te pueden contactar o encargar algo. Mencioná materiales, técnicas o máquinas si aplican.</li>
+            <li><strong>Portada que muestre tu trabajo.</strong> Una foto real de un proyecto, tu taller o tu espacio. Mejor horizontal, bien iluminada y sin textos encima. El logo solo funciona, pero dice menos.</li>
+            <li><strong>Galería con tus mejores 3 o 4 trabajos,</strong> distintos entre sí.</li>
+            <li><strong>Al menos dos formas de contacto,</strong> por ejemplo WhatsApp y portfolio o Instagram. Revisá que los enlaces funcionen.</li>
+            <li><strong>Herramientas y máquinas</strong> con marca y modelo si las tenés: mucha gente busca por eso (impresora 3D, láser, bordadora…).</li>
+            <li><strong>Ubicación exacta</strong> si tenés un espacio donde recibir gente. Si trabajás desde tu casa, dejá solo la localidad.</li>
+          </ul>
+        </div>
+      </details>
       <form id="draft-form" class="account-form" aria-describedby="draft-required-help" novalidate>
         <fieldset id="draft-fields">
           <label for="draft-type">Tipo de perfil <span class="field-meta required">Obligatorio</span></label>

@@ -386,6 +386,20 @@ async function paintOwnerPhoto() {
   }
 }
 
+// Cuántas personas abrieron y contactaron la ficha en los últimos 30 días.
+async function paintOwnerStats(visible) {
+  const box = byId("owner-stats");
+  box.hidden = true;
+  if (!visible || !backend?.myMetrics) return;
+  try {
+    const stats = await backend.myMetrics();
+    const vistas = Number(stats?.vistas || 0), contactos = Number(stats?.contactos || 0);
+    byId("owner-stats-views").textContent = vistas.toLocaleString("es-AR");
+    byId("owner-stats-contacts").textContent = contactos.toLocaleString("es-AR");
+    box.hidden = false;
+  } catch { /* Si no se pueden leer, no se muestran. */ }
+}
+
 async function showEditor() {
   if (canManage) return showReview();
   if (!sessionUser) {
@@ -407,6 +421,7 @@ async function showEditor() {
     byId("image-moderation-consent").checked = false;
     void loadOwnImageSafety();
     fillOwnerForm();
+    void paintOwnerStats(visible);
     await Promise.all([paintOwnerPhoto(), paintOwnerMedia()]);
   }, "No se pudo cargar tu ficha. Volvé a abrirla.");
 }
@@ -614,8 +629,42 @@ async function renderQueue() {
   paintRequestNotifications();
 }
 
+// ===== Estadísticas (Gestión) =====
+async function loadStats() {
+  const days = Number(byId("stats-days").value) || 30;
+  const body = byId("stats-body");
+  body.innerHTML = '<p class="field-help">Cargando…</p>';
+  const data = await backend.metricsSummary(days);
+  const n = (value) => Number(value || 0).toLocaleString("es-AR");
+  const t = data.totales || {};
+  const tiles = [["Visitas al mapa", t.visitas], ["Fichas abiertas", t.vistas], ["Contactos", t.contactos, "Clics en correo, teléfono, WhatsApp, web o redes"],
+    ["Solicitudes recibidas", t.solicitudes], ["Fichas aprobadas", t.aprobadas], ["En el mapa ahora", t.publicadas, "Fichas publicadas en este momento"]];
+  const series = data.por_dia || [];
+  const max = Math.max(1, ...series.map((d) => d.visitas));
+  const bars = series.map((d) => {
+    const label = new Date(d.dia + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+    return '<div class="stats-bar" title="' + escapeHtml(label + ": " + n(d.visitas) + " visitas") + '"><span style="--h:' + Math.round(d.visitas / max * 100) + '%"></span></div>';
+  }).join("");
+  const first = series[0] ? new Date(series[0].dia + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" }) : "";
+  const list = (rows, columns, empty) => rows?.length
+    ? '<table class="stats-table"><thead><tr>' + columns.map(([label]) => "<th>" + label + "</th>").join("") + "</tr></thead><tbody>" +
+      rows.map((row) => "<tr>" + columns.map(([, key, numeric]) => "<td" + (numeric ? ' class="num"' : "") + ">" + (numeric ? n(row[key]) : escapeHtml(String(row[key] ?? ""))) + "</td>").join("") + "</tr>").join("") + "</tbody></table>"
+    : '<p class="field-help">' + empty + "</p>";
+  body.innerHTML =
+    '<div class="stats-tiles">' + tiles.map(([label, value, help]) => '<div class="stats-tile"' + (help ? ' title="' + escapeHtml(help) + '"' : "") + "><strong>" + n(value) + "</strong><span>" + label + "</span></div>").join("") + "</div>" +
+    '<section class="stats-block"><h3>Visitas por día</h3><div class="stats-chart" role="img" aria-label="Visitas por día en el período elegido">' + bars + '</div><div class="stats-axis"><span>' + escapeHtml(first) + "</span><span>Hoy</span></div></section>" +
+    '<div class="stats-columns">' +
+      '<section class="stats-block"><h3>Fichas más vistas</h3>' + list(data.fichas, [["Ficha", "nombre"], ["Vistas", "vistas", true], ["Contactos", "contactos", true]], "Todavía no hay visitas a fichas en este período.") + "</section>" +
+      '<section class="stats-block"><h3>Lo más buscado</h3>' + list(data.busquedas, [["Búsqueda", "termino"], ["Veces", "cantidad", true]], "Todavía no hay búsquedas en este período.") + "</section>" +
+      '<section class="stats-block stats-block--alert"><h3>Buscado y no encontrado</h3><p class="field-help">Servicios que la gente busca y no están en el mapa: pistas para convocatorias y capacitaciones.</p>' + list(data.sin_resultados, [["Búsqueda", "termino"], ["Veces", "cantidad", true]], "No hubo búsquedas sin resultados.") + "</section>" +
+    "</div>";
+}
+byId("stats-days").addEventListener("change", () => {
+  void runAction(managementPanel, "review-message", loadStats, "No se pudieron cargar las estadísticas.");
+});
+
 async function renderAdmin(view) {
-  if (!["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad"].includes(view)) return;
+  if (!["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"].includes(view)) return;
   adminView = view;
   byId("review-verification").hidden = true;
   clearMfa();
@@ -626,13 +675,15 @@ async function renderAdmin(view) {
   byId("admin-oportunidades").hidden = view !== "oportunidades";
   byId("admin-app").hidden = view !== "app";
   byId("admin-seguridad").hidden = view !== "seguridad";
+  byId("admin-estadisticas").hidden = view !== "estadisticas";
   byId("review-filter-control").hidden = view === "solicitudes";
   byId("review-filter").value = view === "solicitudes" ? "en_revision" : "";
-  for (const name of ["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad"]) {
+  for (const name of ["fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"]) {
     select('[data-admin-view="' + name + '"]', managementPanel).setAttribute("aria-pressed", name === view);
   }
   await refreshAdminNotifications(false);
   if (view === "seguridad") { await loadSafetyAdmin(); }
+  else if (view === "estadisticas") { await loadStats(); }
   else if (view === "oportunidades") { await renderOpportunityAdmin(); }
   else if (view === "app") { await loadAppAdmin(); }
   else if (view === "publicidad") {

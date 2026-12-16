@@ -157,6 +157,24 @@ function updateSavedCount() {
   select('.header-nav [data-section="saved"]').setAttribute("aria-label", count ? `Guardados (${count})` : "Guardados");
 }
 
+// Registro anónimo de búsquedas: se guarda lo que la persona escribió cuando deja de tipear.
+let searchLogTimer, lastLoggedSearch = "";
+function scheduleSearchLog() {
+  clearTimeout(searchLogTimer);
+  const term = state.query.trim();
+  if (term.length < 3 || typeof backend === "undefined" || !backend?.logSearch) return;
+  searchLogTimer = setTimeout(() => {
+    const normalized = normalize(state.query.trim());
+    if (normalized.length < 3 || normalized === lastLoggedSearch) return;
+    lastLoggedSearch = normalized;
+    backend.logSearch(state.query.trim(), searchLoose ? 0 : displayed.length);
+  }, 2000);
+}
+
+function trackEvent(evento, ficha = null) {
+  if (typeof backend !== "undefined" && backend?.track) backend.track(evento, ficha);
+}
+
 function renderResults() {
   displayed = visibleProfiles();
   byId("result-title").textContent = state.section === "saved" ? "Perfiles guardados" : "Directorio";
@@ -165,6 +183,7 @@ function renderResults() {
   byId("map-profile-count").textContent = catalogProblem ? "No se pudieron cargar los perfiles · abrí el directorio para reintentar" : catalogLoading ? "Cargando perfiles…" : countText(displayed.length) + (searchLoose ? (displayed.length === 1 ? " parecido" : " parecidos") + " a tu búsqueda" : hasFilters() ? (displayed.length === 1 ? " encontrado" : " encontrados") : " para conectar");
   byId("map-scope").textContent = state.town ? towns[state.town].label : "Toda Misiones";
   for (const button of selectAll("[data-clear-filters]")) button.hidden = !hasFilters();
+  scheduleSearchLog();
   byId("search-clear").hidden = !state.query;
   resultList.innerHTML = displayed.length ? displayed.map(cardMarkup).join("") : emptyMarkup();
   resultList.scrollTop = 0;
@@ -422,6 +441,7 @@ function openProfile(profile) {
     ? `<ul class="tag-list" aria-label="Servicios y especialidades">${profile.tags.map((tag) => `<li>${escapeHtml(tag)}</li>`).join("")}</ul>`
     : "";
   activeProfile = profile;
+  if (!profile.demo) trackEvent("ficha_vista", profile.id);
   profileBody.style.cssText = categoryStyle(category);
   profileBody.innerHTML = `<form method="dialog" class="profile-close"><button class="icon-button" type="submit" aria-label="Cerrar ficha" autofocus>${icon("close")}</button></form>
     <div class="profile-cover">
@@ -438,7 +458,7 @@ function openProfile(profile) {
       ${productionMarkup(profile)}
       ${equipmentMarkup(profile.tools || [])}
       ${tags}
-      <div class="profile-actions">
+      <div class="profile-actions" data-contact-actions>
         ${urlButton}${socialButton}${emailButton}${callButton}${whatsappButton}
         ${map ? `<button type="button" class="button secondary" data-show-on-map>${icon("pin")} Ver en el mapa</button>` : ""}
         <button type="button" class="button secondary" data-copy>Copiar enlace</button>
@@ -1127,3 +1147,15 @@ function setCatalog(profiles, problem = "") {
 updateSavedCount();
 renderResults();
 window.addEventListener("hashchange", openLinkedProfile);
+
+// Medición: una visita por pestaña y por día, y los contactos desde una ficha.
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    const today = new Date().toISOString().slice(0, 10);
+    if (sessionStorage.getItem("midi.visita") !== today) { sessionStorage.setItem("midi.visita", today); trackEvent("visita"); }
+  } catch { trackEvent("visita"); }
+});
+document.addEventListener("click", (event) => {
+  const contact = event.target.closest("[data-contact-actions] a, [data-contact-actions] [data-email-contact]");
+  if (contact && activeProfile && !activeProfile.demo) trackEvent("contacto", activeProfile.id);
+});

@@ -494,3 +494,8 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 560px) { .modal .modal-close { margin: -9px -9px 9px 0; } #draft-form .form-row { grid-template-columns: minmax(0, 1fr); } }
 #draft-form .form-row > div { display: flex; flex-direction: column; }
 #draft-form .form-row > div > :is(input, select) { margin-top: auto; }
+
+/* Globito por localidad en la vista de la provincia */
+.map-experience .town-cluster .pin-core { background: var(--ink); color: var(--white); border-color: #fffefa; font: 700 14px/1 var(--text); }
+.map-experience .town-cluster .pin-core::after { background: var(--ink); }
+.map-experience .town-cluster:hover .pin-core, .map-experience .town-cluster:focus-visible .pin-core { background: var(--purple); }

@@ -892,17 +892,33 @@ function drawStreetMap() {
   if (styled) mapPanel.dataset.cartography = "loading";
 }
 
-function groupPins(profiles) {
+// Con el mapa alejado (vista de la provincia) se muestra un solo globito por localidad con la
+// cantidad de fichas. Al acercarse a una ciudad se separan: cada dirección exacta con su pin y las
+// fichas sin dirección agrupadas en el centro de la localidad.
+const CITY_ZOOM = 11;
+
+function groupPins(profiles, overview = false) {
   const groups = new Map();
   for (const profile of profiles) {
     const point = pointOf(profile);
-    // Nunca agrupar dos direcciones cercanas. Solo puntos idénticos o referencias de localidad.
     const precise = Array.isArray(profile.point) && profile.point.every(Number.isFinite);
-    const key = precise ? "exact:" + point.join(",") : "town:" + profile.town;
-    if (!groups.has(key)) groups.set(key, { point, profiles: [], precise });
-    groups.get(key).profiles.push(profile);
+    // Nunca agrupar dos direcciones cercanas. Solo puntos idénticos o referencias de localidad.
+    const key = overview ? "town:" + profile.town : precise ? "exact:" + point.join(",") : "town:" + profile.town;
+    if (!groups.has(key)) groups.set(key, { point, profiles: [], precise, overview });
+    const group = groups.get(key);
+    group.profiles.push(profile);
+    // Si la localidad junta varias fichas, el globito va en el centro de la localidad.
+    if (overview && group.profiles.length > 1) { group.point = towns[profile.town].point; group.precise = false; }
   }
   return [...groups.values()];
+}
+
+function zoomIntoGroup(profiles) {
+  const points = profiles.map(pointOf);
+  const bounds = L.latLngBounds(points);
+  const narrow = map.getSize().x < 700;
+  if (bounds.getNorthEast().equals(bounds.getSouthWest())) map.flyTo(points[0], Math.max(CITY_ZOOM + 2, map.getZoom() + 2), { duration: animate() ? .6 : 0 });
+  else map.flyToBounds(bounds, { paddingTopLeft: [narrow ? 50 : 90, narrow ? 200 : 170], paddingBottomRight: [narrow ? 50 : 120, 90], maxZoom: 15, duration: animate() ? .6 : 0 });
 }
 
 function townPopup(profiles, title) {
@@ -930,20 +946,22 @@ function pinPhoto(profile) {
 function renderPins() {
   if (!map || !Number.isFinite(map.getZoom()) || state.view !== "map" || !["explore", "saved"].includes(state.section)) return;
   markerLayer.clearLayers();
-  pins = groupPins(displayed).map(({ point, profiles, precise }) => {
+  const overview = map.getZoom() < CITY_ZOOM;
+  pins = groupPins(displayed, overview).map(({ point, profiles, precise }) => {
     const first = profiles[0];
     const grouped = profiles.length > 1;
     const singleTown = profiles.every((profile) => profile.town === first.town);
     const townName = towns[first.town].label;
     const category = categories[first.category];
-    const title = precise ? (grouped ? `${countText(profiles.length)} en el mismo punto` : first.name) : `${countText(profiles.length)} con ubicación por localidad en ${townName}`;
+    const title = overview && grouped ? `${countText(profiles.length)} en ${townName}. Acercá el mapa para verlos.`
+      : precise ? (grouped ? `${countText(profiles.length)} en el mismo punto` : first.name) : `${countText(profiles.length)} con ubicación por localidad en ${townName}`;
     const photo = grouped ? "" : pinPhoto(first);
     const mark = grouped ? profiles.length : photo ? `<img class="pin-photo" src="${escapeHtml(photo)}" alt="" decoding="async">` : icon(category.icon);
     const nearbyTowns = [...new Set(profiles.map((profile) => towns[profile.town].label.replace("Leandro N. ", "")))];
-    const label = displayed.length > 1 && map.getZoom() < 9.75 && nearbyTowns.length <= 2
+    const label = displayed.length > 1 && (overview ? nearbyTowns.length === 1 : map.getZoom() < 9.75 && nearbyTowns.length <= 2)
       ? `<span class="pin-label">${escapeHtml(nearbyTowns.join(" y "))}</span>`
       : "";
-    const className = (grouped ? "map-marker city-marker" : "map-marker") + (precise ? "" : " map-marker--approximate");
+    const className = (grouped ? "map-marker city-marker" : "map-marker") + (precise || (overview && grouped) ? "" : " map-marker--approximate") + (overview && grouped ? " town-cluster" : "");
     const marker = L.marker(point, {
       icon: L.divIcon({
         className, iconSize: [34, 36], iconAnchor: [17, 35], popupAnchor: [0, -35], tooltipAnchor: [0, -16],
@@ -961,7 +979,9 @@ function renderPins() {
     }, { once: true });
     marker.on("mouseover focus", () => setHighlight(profiles.map((profile) => profile.id)));
     marker.on("mouseout blur", () => setHighlight([]));
-    if (grouped) {
+    if (overview && grouped) {
+      marker.on("click", () => zoomIntoGroup(profiles));
+    } else if (grouped) {
       marker.bindPopup(townPopup(profiles, precise ? "Perfiles en el mismo punto" : townName + " · ubicación por localidad"), { className: "town-popup" });
     } else {
       const tooltip = document.createElement("span");

@@ -165,6 +165,9 @@ function paintAccountNav() {
   byId("review-button").hidden = !canManage;
   // En Gestión no se muestran Conecta, la publicidad ni el pie de página.
   document.documentElement.classList.toggle("is-gestion", canManage);
+  // Gestión no ve la intro del planeta: si está en pantalla se saltea, y en las próximas visitas no aparece.
+  try { if (canManage) localStorage.setItem("midi.gestion", "1"); else if (sessionUser) localStorage.removeItem("midi.gestion"); } catch { /* sin almacenamiento */ }
+  if (canManage) document.querySelector(".globe-intro-skip")?.click();
 }
 
 async function refreshSession() {

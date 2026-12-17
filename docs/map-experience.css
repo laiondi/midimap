@@ -644,3 +644,6 @@ html { scrollbar-gutter: stable; }
 .join-switch button { min-height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 14px var(--text); cursor: pointer; }
 .join-switch button[aria-pressed="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 4px #18114622; }
 #send-code-form .join-fields[hidden] { display: none; }
+
+/* Enlace a Novedades en el menú */
+.header-nav a.nav-link { text-decoration: none; }

@@ -2,6 +2,8 @@ import '../profile-fields.js?v=2.8.0';
 import '../profile-media.js?v=2.8.0';
 import {categories,towns} from './labels.mjs?v=2.8.0';
 import {types,escapeHtml as html,contacts,validConfig,messageOf,swipeDirection,RequestGuard} from './core.mjs?v=2.8.0';
+import {createFeed} from '../novedades/feed.mjs?v=2.9.42';
+let newsFeed=null;
 
 const $=id=>document.getElementById(id),guard=new RequestGuard();
 const state={session:null,context:null,ready:false,busy:false,view:'discover',rows:[],connections:[],feedLoading:false,connectionsLoading:false,filters:{categoria:'',localidad:'',tipo:''},email:'',reported:null};
@@ -81,10 +83,10 @@ function paint(){
   $('offline').hidden=online();
   if(!usable){$('cards').replaceChildren();$('connections').replaceChildren();$('my-profile').replaceChildren();$('session-email').textContent='';for(const id of ['report-dialog','match-dialog','profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();setButtons();return;}
   if(!state.context.matching_activo||!online()){$('cards').replaceChildren();$('connections').replaceChildren();}
-  for(const v of ['discover','connections','profile'])$(v+'-view').hidden=state.view!==v;
+  for(const v of ['discover','news','connections','profile'])$(v+'-view').hidden=state.view!==v;
   for(const b of document.querySelectorAll('[data-view]')){if(b.dataset.view===state.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
-  $('view-title').textContent={discover:'Descubrí tu red.',connections:'Conexiones',profile:'Mi perfil'}[state.view];
-  $('view-eyebrow').textContent={discover:'Tu comunidad creativa',connections:'Interés mutuo',profile:'Tu ficha del mapa'}[state.view];
+  $('view-title').textContent={discover:'Descubrí tu red.',news:'Novedades',connections:'Conexiones',profile:'Mi perfil'}[state.view];
+  $('view-eyebrow').textContent={discover:'Tu comunidad creativa',news:'En qué está trabajando la comunidad',connections:'Interés mutuo',profile:'Tu ficha del mapa'}[state.view];
   $('participation').hidden=!!state.context.matching_activo;$('discovery').hidden=!state.context.matching_activo;
   $('filter-count').textContent=Object.values(state.filters).filter(Boolean).length?`(${Object.values(state.filters).filter(Boolean).length})`:'';
   if(state.view==='discover'&&state.context.matching_activo){
@@ -171,8 +173,8 @@ async function loadConnections(){
   catch(e){if(valid())message(messageOf(e));}
   finally{if(valid()){state.connectionsLoading=false;paint();}}
 }
-async function loadView(){if(!state.context?.matching_activo||!online())return;if(state.view==='discover')await loadFeed();else if(state.view==='connections')await loadConnections();}
-function go(view){if(!['discover','connections','profile'].includes(view)||state.busy)return;for(const id of ['profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();state.view=view;message();paint();$('content').focus();void loadView();}
+async function loadView(){if(state.view==='news'&&client&&online()){newsFeed||=createFeed({client,root:$('news-feed'),mapUrl:'../'});await newsFeed.refresh();return;}if(!state.context?.matching_activo||!online())return;if(state.view==='discover')await loadFeed();else if(state.view==='connections')await loadConnections();}
+function go(view){if(!['discover','news','connections','profile'].includes(view)||state.busy)return;for(const id of ['profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();state.view=view;message();paint();$('content').focus();void loadView();}
 async function run(action,{report=false}={}){
   if(state.busy)return;const valid=guard.next('action');state.busy=true;message();if(report)$('report-error').hidden=true;setButtons();
   try{await action(valid);}catch(e){if(valid()){const text=messageOf(e);if(report){$('report-error').textContent=text;$('report-error').hidden=false;}else message(text);}}

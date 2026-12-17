@@ -1217,10 +1217,11 @@ void refreshSponsors();
 
 // Enlace del QR de presentaciones (…/midimap/?sumate): abre directo la ventana para sumarse.
 document.addEventListener("DOMContentLoaded", () => {
-  if (!/[?&]sumate\b/.test(location.search)) return;
+  const wantsLogin = /[?&]ingresar\b/.test(location.search);
+  if (!/[?&]sumate\b/.test(location.search) && !wantsLogin) return;
   try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* sin historial */ }
   setTimeout(() => {
-    setJoinMode("new");
-    void Promise.resolve(showAccess()).then(() => { if (!sessionUser) byId("join-name")?.focus(); });
+    setJoinMode(wantsLogin ? "login" : "new");
+    void Promise.resolve(showAccess()).then(() => { if (!sessionUser) byId(wantsLogin ? "login-email" : "join-name")?.focus(); });
   }, 300);
 });

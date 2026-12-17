@@ -25,6 +25,7 @@ Directorio público de profesionales del diseño, talleres de producción, alqui
 - Aprobar o pedir cambios en fichas y oportunidades, editar el manifiesto, administrar la publicidad.
 - Seguridad: imágenes moderadas automáticamente (sin alertas / revisión / bloqueadas), reportes, quitar recomendaciones y suspender cuentas.
 - Ficha básica: al ingresar por primera vez, la persona aparece en el mapa con nombre, localidad y rubro (el nombre pasa una revisión automática). El resto de la ficha lo revisa MiDi. Enlace para sumarse directo: `…/midimap/?sumate` (el del QR).
+- Novedades (`docs/novedades/`): muro público donde las fichas del mapa (también las básicas) cuentan en qué están trabajando, con texto e imagen opcional y «me gusta». Texto e imagen pasan revisión automática; hasta 3 publicaciones por día. También es una pestaña de Conecta.
 - Estadísticas anónimas: visitas, fichas más vistas, contactos, lo más buscado y lo buscado que no está en el mapa.
 
 **MiDi Conecta** ([`docs/conecta/`](docs/conecta))
@@ -56,6 +57,7 @@ supabase/
   functions/subir-cv/     Recibe y limpia los CV en PDF
   functions/eliminar-ficha/  Borra una ficha con sus archivos, o la cuenta completa de una persona
   functions/crear-ficha-basica/  Revisa el nombre y publica la ficha básica al ingresar por primera vez
+  functions/novedades/       Revisa el texto y publica en el muro de Novedades; borra publicaciones
   config.toml
 ```
 
@@ -101,6 +103,7 @@ Estos pasos reconstruyen el proyecto completo en un Supabase nuevo.
    npx supabase functions deploy subir-cv --project-ref REFERENCIA
    npx supabase functions deploy eliminar-ficha --project-ref REFERENCIA
    npx supabase functions deploy crear-ficha-basica --project-ref REFERENCIA
+   npx supabase functions deploy novedades --project-ref REFERENCIA
    ```
 
 4. **Secreto de moderación.** En **Edge Functions → Secrets**, cargá `OPENAI_API_KEY` (ver [Secretos](#secretos-y-claves)). Sin ella las fotos se suben igual, pero quedan *pendientes de análisis* para revisión manual.

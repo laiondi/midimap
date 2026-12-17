@@ -8,3 +8,9 @@ verify_jwt = true
 
 [functions.eliminar-ficha]
 verify_jwt = true
+
+[functions.crear-ficha-basica]
+verify_jwt = true
+
+[functions.novedades]
+verify_jwt = true

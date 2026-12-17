@@ -121,7 +121,7 @@ function cardMarkup(profile) {
       <span class="card-meta">
         <span class="card-category"><i class="category-dot"></i>${category.label}</span>
         <span class="card-title">${escapeHtml(profile.name)}</span>
-        <span class="card-service">${escapeHtml(profile.services)}</span>
+        <span class="card-service">${profile.basic ? "Perfil en construcción" : escapeHtml(profile.services)}</span>
         <span class="card-facts">${locationLabel(profile)}${recommendationBadge(profile)}</span>
       </span>
     </button>
@@ -452,8 +452,9 @@ function openProfile(profile) {
       <div class="profile-heading"><h2 id="profile-title">${escapeHtml(profile.name)}</h2>${saveButton(profile)}</div>
       ${locationLabel(profile)}
       ${profile.address ? `<p class="card-place">${escapeHtml(profile.address)}</p>` : ""}
-      <p class="profile-copy"><strong>${escapeHtml(profile.services)}</strong></p>
-      <p class="profile-description">${description}</p>
+      ${profile.basic ? `<div class="basic-notice"><strong>Perfil en construcción</strong><span>${escapeHtml(profile.name)} se sumó al mapa y todavía no completó su ficha. Pronto vas a ver sus servicios, trabajos y formas de contacto.</span></div>` : ""}
+      ${profile.services ? `<p class="profile-copy"><strong>${escapeHtml(profile.services)}</strong></p>` : ""}
+      ${description ? `<p class="profile-description">${description}</p>` : ""}
       <div id="profile-media" class="profile-media" aria-live="polite"></div>
       ${productionMarkup(profile)}
       ${equipmentMarkup(profile.tools || [])}
@@ -586,6 +587,8 @@ const townOptions = Object.entries(towns).map(([key, town]) => `<option value="$
 townSelect.insertAdjacentHTML("beforeend", townOptions);
 byId("draft-town").innerHTML = '<option value="">Elegí una localidad</option>' + townOptions;
 byId("draft-category").innerHTML = '<option value="">Elegí una rama o rubro</option>' + categoryOptionGroups(Object.keys(categoryGroups));
+byId("join-town").innerHTML = '<option value="">Elegí</option>' + townOptions;
+byId("join-category").innerHTML = '<option value="">Elegí</option>' + categoryOptionGroups(Object.keys(categoryGroups));
 
 categorySelect.addEventListener("change", () => {
   state.category = categorySelect.value;

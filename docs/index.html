@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.38">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.40">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -25,20 +25,20 @@
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
-  <script defer src="backend.js?v=2.9.35"></script>
+  <script defer src="backend.js?v=2.9.39"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
-  <script defer src="app.js?v=2.9.35"></script>
+  <script defer src="app.js?v=2.9.39"></script>
   <script defer src="ratings.js?v=2.9.7"></script>
-  <script defer src="globe-intro.js?v=2.9.37"></script>
+  <script defer src="globe-intro.js?v=2.9.39"></script>
   <script defer src="sponsors.js?v=2.8.1"></script>
   <script defer src="manifesto.js?v=2.8.1"></script>
   <script defer src="notifications.js?v=2.9.38"></script>
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.9.33"></script>
-  <script defer src="account.js?v=2.9.38"></script>
+  <script defer src="account.js?v=2.9.39"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -489,11 +489,22 @@
         <button type="button" class="button secondary" data-demo-login="cliente">Probar como cliente</button>
       </div>
       <form id="send-code-form" class="account-form" hidden>
+        <fieldset class="join-fields">
+          <legend>¿Es tu primera vez? Aparecé ya en el mapa</legend>
+          <p class="field-help">Si todavía no tenés ficha, con estos tres datos aparecés en el mapa apenas ingreses. Después completás el resto y MiDi lo revisa. Si ya tenés cuenta, dejalos vacíos.</p>
+          <label for="join-name">Tu nombre o el de tu emprendimiento</label>
+          <input id="join-name" name="join_name" type="text" maxlength="70" autocomplete="organization">
+          <div class="form-row">
+            <div><label for="join-town">Localidad</label><select id="join-town" name="join_town"></select></div>
+            <div><label for="join-category">Rama o rubro</label><select id="join-category" name="join_category"></select></div>
+          </div>
+          <label class="consent-check"><input id="join-consent" type="checkbox"> <span>Acepto aparecer en el mapa con estos datos y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>. Declaro ser mayor de 18 años.</span></label>
+        </fieldset>
         <label for="login-email">Tu correo de ingreso</label>
         <input id="login-email" name="email" type="email" autocomplete="email" maxlength="254" required>
         <div id="login-captcha" class="captcha-slot"></div>
         <button class="button primary" type="submit">Enviar código <svg class="icon"><use href="#i-right"></use></svg></button>
-        <p class="field-help">Usamos tu correo solo para enviarte el código de ingreso; no se publica. <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
+        <p class="field-help">Usamos tu correo solo para enviarte el código de ingreso; no se publica ni aunque aparezcas en el mapa. <a href="privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
       </form>
       <form id="verify-code-form" class="account-form" hidden>
         <label for="login-code">Código del correo</label>

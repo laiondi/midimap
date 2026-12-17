@@ -7,7 +7,7 @@
 (() => {
   const panel = document.getElementById("map-panel");
   if (!panel || !window.maplibregl || typeof mapData === "undefined") return;
-  if (location.hash || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (location.hash || /[?&]sumate\b/.test(location.search) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   // Las cuentas de Gestión entran sin la intro (se recuerda en este navegador al ingresar).
   try { if (localStorage.getItem("midi.gestion") === "1") return; } catch { /* sin almacenamiento: se muestra */ }
   try {

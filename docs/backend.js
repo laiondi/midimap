@@ -9,7 +9,7 @@ const fichaFields = [
 const publicFields = [
   "id", "tipo_perfil", "nombre", "categoria", "localidad", "servicios", "descripcion", "web",
   "correo_publico", "whatsapp", "direccion", "latitud", "longitud", "foto_ruta", "cv_ruta", "galeria_rutas",
-  "telefono", "red_social", "procesos", "materiales", "escala_produccion", "herramientas",
+  "telefono", "red_social", "procesos", "materiales", "escala_produccion", "herramientas", "basica",
 ].join(",");
 const sponsorFields = "id,version,titulo,texto,enlace,imagen_ruta,orden,activo";
 
@@ -61,7 +61,9 @@ function enlazarFicha(row, photoUrl = "", recommendations = null) {
     processes: row.procesos,
     materials: row.materiales,
     scale: row.escala_produccion,
-    canRecommend: true,
+    // Ficha básica: solo nombre, localidad y rubro, publicada sin revisión hasta que la complete.
+    basic: row.basica === true,
+    canRecommend: row.basica !== true,
     ...recommendationFields(recommendations),
     tags: [],
     photoUrl,
@@ -231,6 +233,15 @@ function backendSupabase() {
     publicList: listaPublica,
     ownerDraft: async (userId) => dato(await client.from("fichas").select(fichaFields).eq("titular", userId).maybeSingle()),
     publicVisible: async (id) => Boolean(dato(await client.from("fichas_publicadas").select("id").eq("id", id).maybeSingle())),
+    publicBasic: async (id) => dato(await client.from("fichas_publicadas").select("basica").eq("id", id).maybeSingle())?.basica === true,
+    createBasic: async (data) => {
+      const { data: result, error } = await client.functions.invoke("crear-ficha-basica", { body: data });
+      if (error) {
+        const payload = await error.context?.json?.().catch(() => null);
+        throw Error(payload?.error || "No se pudo crear tu ficha básica. Podés completarla desde Mi ficha.");
+      }
+      return result || {};
+    },
     save: (version, model) => mutate("guardar_ficha", { p_version: version, p_datos: model }),
     submit: (draft) => mutate("enviar_a_revision", { p_version: draft.version }),
     acceptPolicy: (document, version) => rpc("registrar_consentimiento", { p_documento: document, p_version: version }),
@@ -582,6 +593,19 @@ function backendDemo() {
         .map((row) => enlazarFicha(row, row.foto_ruta, summaries(storage, row))).filter(Boolean)];
     },
     ownerDraft: async (id) => requireOwner().id === id ? read().drafts[id] || null : null,
+    publicBasic: async (id) => read().published[id]?.basica === true,
+    createBasic: async ({ nombre, localidad, categoria }) => {
+      const { id } = requireOwner();
+      const s = read();
+      if (s.drafts[id]) return { ficha: s.drafts[id].id, creada: false };
+      if (!towns[localidad] || !categories[categoria]) throw Error("Elegí la localidad y el rubro.");
+      const row = { id, titular: id, tipo_perfil: "profesional", version: 1, estado: "publicada", nombre, categoria, localidad,
+        servicios: "", descripcion: "", acepta_publicar: true, actualizada: new Date().toISOString() };
+      s.drafts[id] = row;
+      s.published[id] = { ...row, basica: true };
+      write(s);
+      return { ficha: id, creada: true };
+    },
     publicVisible: async (id) => {
       const storage = read();
       return Boolean(storage.published[id] || storage.examples["ejemplo:" + id]?.estado === "publicada");

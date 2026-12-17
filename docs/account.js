@@ -28,6 +28,8 @@ let ownerGallery = [];
 let ownerCv = "";
 let ownerMediaRequest = 0;
 let ownerPublic = false;
+let ownerBasic = false;
+let pendingJoin = null;
 let reviewQueue = [];
 let reviewSelection = null;
 let adminView = "resumen";
@@ -188,7 +190,7 @@ async function refreshSession() {
     ownerMediaRequest++;
     byId("owner-gallery-slots").replaceChildren();
     byId("owner-cv-slot").replaceChildren();
-    ownerPublic = false;
+    ownerPublic = false; ownerBasic = false;
     reviewSelection = null;
     reviewQueue = [];
     fillOwnerForm();
@@ -340,7 +342,13 @@ function editorStatus() {
   const current = document.createElement("span");
   current.textContent = statusNames[ownerDraft?.estado] || "Borrador";
   status.append(current);
-  if (ownerPublic && ownerDraft?.estado !== "publicada") {
+  if (ownerBasic) {
+    current.textContent = ownerDraft?.estado === "publicada" ? "Ficha básica en el mapa" : current.textContent;
+    const basic = document.createElement("span");
+    basic.className = "is-public";
+    basic.textContent = "En el mapa se ven solo tu nombre, localidad y rubro. Completá la ficha y enviala a revisión para mostrar todo.";
+    status.append(basic);
+  } else if (ownerPublic && ownerDraft?.estado !== "publicada") {
     const published = document.createElement("span");
     published.className = "is-public";
     published.textContent = "Hay una versión visible en el mapa";
@@ -421,6 +429,7 @@ async function showEditor() {
     ownerGallery = [...(draft?.galeria_rutas || [])];
     ownerCv = draft?.cv_ruta || "";
     ownerPublic = visible;
+    ownerBasic = visible ? await backend.publicBasic(draft.id).catch(() => false) : false;
     byId("image-moderation-consent").checked = false;
     void loadOwnImageSafety();
     fillOwnerForm();
@@ -890,7 +899,7 @@ async function transitionOwner(action, success, refresh = false) {
   await runAction(editorDialog, "editor-message", async () => {
     ownerDraft = await backend[action](ownerDraft);
     if (refresh) {
-      ownerPublic = false;
+      ownerPublic = false; ownerBasic = false;
       await refreshDirectory();
     }
     feedback("editor-message", success);
@@ -904,7 +913,7 @@ function deleteOwner() {
     if (result.error) throw Error(result.error);
     ownerDraft = null;
     ownerPhoto = "";
-    ownerPublic = false;
+    ownerPublic = false; ownerBasic = false;
     fillOwnerForm();
     await Promise.all([paintOwnerPhoto(), refreshDirectory()]);
     feedback("editor-message", "Tu ficha y sus archivos se eliminaron. Tu cuenta sigue activa.");
@@ -935,10 +944,47 @@ async function resolveReview(approved) {
   }, "No se pudo resolver la revisión. Volvé a abrir la lista.");
 }
 
+// Datos para la ficha básica: se guardan hasta que la persona ingresa el código.
+function readJoinFields() {
+  const nombre = byId("join-name").value.replace(/\s+/g, " ").trim();
+  if (!nombre) return null;
+  const localidad = byId("join-town").value, categoria = byId("join-category").value;
+  if (nombre.length < 2) throw Error("Escribí un nombre de al menos 2 letras, o dejalo vacío si ya tenés cuenta.");
+  if (!localidad || !categoria) throw Error("Para aparecer en el mapa elegí tu localidad y tu rubro.");
+  if (!byId("join-consent").checked) throw Error("Para aparecer en el mapa marcá que aceptás la política de privacidad.");
+  return { nombre, localidad, categoria };
+}
+
+async function createPendingBasic() {
+  let pending = pendingJoin;
+  try {
+    pending ||= JSON.parse(sessionStorage.getItem("midi.ingreso.basica") || "null");
+    sessionStorage.removeItem("midi.ingreso.basica");
+  } catch { /* sin almacenamiento */ }
+  pendingJoin = null;
+  if (!pending || !sessionUser || canManage) return null;
+  try {
+    const result = await backend.createBasic(pending);
+    if (!result?.creada) return null;
+    await backend.acceptPolicy("privacidad", PRIVACY_POLICY_VERSION).catch(() => {});
+    void refreshDirectory();
+    for (const id of ["join-name", "join-town", "join-category"]) byId(id).value = "";
+    byId("join-consent").checked = false;
+    return { text: `¡Listo! Ya aparecés en el mapa como «${pending.nombre}». Cuando quieras, completá tu ficha en Mi ficha: MiDi la revisa y se suma al mapa.` };
+  } catch (error) {
+    return { text: readableError(error, "No pudimos crear tu ficha básica. Podés completarla desde Mi ficha."), error: true };
+  }
+}
+
 byId("send-code-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const email = byId("login-email").value.trim();
   void runAction(accessDialog, "account-message", async () => {
+    pendingJoin = readJoinFields();
+    try {
+      if (pendingJoin) sessionStorage.setItem("midi.ingreso.basica", JSON.stringify(pendingJoin));
+      else sessionStorage.removeItem("midi.ingreso.basica");
+    } catch { /* sin almacenamiento */ }
     const captcha = byId("login-captcha");
     try {
       await backend.sendCode(email, window.MidiCaptcha ? await MidiCaptcha.token(captcha) : undefined);
@@ -958,7 +1004,12 @@ byId("verify-code-form").addEventListener("submit", (event) => {
     await backend.checkCode(accessCodeEmail, code);
     await refreshSession();
     accessCodeEmail = "";
+    const joined = await createPendingBasic();
     await continueAccess();
+    if (joined) {
+      if (accessDialog.open) feedback("account-message", joined.text, joined.error);
+      else showToast(joined.text);
+    }
   }, "Revisá el código de ingreso y volvé a intentar.");
 });
 
@@ -1151,3 +1202,12 @@ if (backend) {
 }
 void refreshDirectory();
 void refreshSponsors();
+
+// Enlace del QR de presentaciones (…/midimap/?sumate): abre directo la ventana para sumarse.
+document.addEventListener("DOMContentLoaded", () => {
+  if (!/[?&]sumate\b/.test(location.search)) return;
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* sin historial */ }
+  setTimeout(() => {
+    void Promise.resolve(showAccess()).then(() => { if (!sessionUser) byId("join-name")?.focus(); });
+  }, 300);
+});

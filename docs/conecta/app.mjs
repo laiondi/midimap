@@ -85,7 +85,7 @@ function paint(){
   if(!state.context.matching_activo||!online()){$('cards').replaceChildren();$('connections').replaceChildren();}
   for(const v of ['discover','news','connections','profile'])$(v+'-view').hidden=state.view!==v;
   for(const b of document.querySelectorAll('[data-view]')){if(b.dataset.view===state.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
-  $('view-title').textContent={discover:'Descubrí tu red.',news:'Novedades',connections:'Conexiones',profile:'Mi perfil'}[state.view];
+  $('view-title').textContent={discover:'Descubrí tu red.',news:'Feed',connections:'Conexiones',profile:'Mi perfil'}[state.view];
   $('view-eyebrow').textContent={discover:'Tu comunidad creativa',news:'En qué está trabajando la comunidad',connections:'Interés mutuo',profile:'Tu ficha del mapa'}[state.view];
   $('participation').hidden=!!state.context.matching_activo;$('discovery').hidden=!state.context.matching_activo;
   $('filter-count').textContent=Object.values(state.filters).filter(Boolean).length?`(${Object.values(state.filters).filter(Boolean).length})`:'';

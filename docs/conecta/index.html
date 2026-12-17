@@ -17,7 +17,7 @@
   <script defer src="../captcha.js?v=2.9.27"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.9.42"></script>
+  <script type="module" src="app.mjs?v=2.9.43"></script>
   <script defer src="install.js?v=2.8.1"></script>
 </head>
 <body>
@@ -53,7 +53,7 @@
         <section id="profile-view" hidden><div id="my-profile"></div></section>
       </section>
     </main>
-    <nav id="tabs" class="tabs" aria-label="Navegación de Conecta" hidden><button data-view="discover" aria-current="page" type="button"><span aria-hidden="true">✳</span>Descubrir</button><button data-view="news" type="button"><span aria-hidden="true">✦</span>Novedades</button><button data-view="connections" type="button"><span aria-hidden="true">◎</span>Conexiones</button><button data-view="profile" type="button"><span aria-hidden="true">◉</span>Mi perfil</button></nav>
+    <nav id="tabs" class="tabs" aria-label="Navegación de Conecta" hidden><button data-view="discover" aria-current="page" type="button"><span aria-hidden="true">✳</span>Descubrir</button><button data-view="news" type="button"><span aria-hidden="true">✦</span>Feed</button><button data-view="connections" type="button"><span aria-hidden="true">◎</span>Conexiones</button><button data-view="profile" type="button"><span aria-hidden="true">◉</span>Mi perfil</button></nav>
     <footer class="app-footer"><a class="map-link" href="../">Mapa Creativo de Misiones</a><span>Impulsado por MiDi</span></footer>
   </div>
   <dialog id="filters-dialog" aria-labelledby="filters-title"><div class="dialog-body"><button class="close" type="button" data-close="filters-dialog" aria-label="Cerrar filtros">×</button><h2 id="filters-title">Encontrá tu próxima conexión</h2>            <form id="filters" class="filters"><details><summary>Filtrar perfiles <span id="filter-count"></span></summary><div class="filter-fields"><label for="filter-type">Tipo de perfil</label><select id="filter-type"><option value="">Todos los perfiles</option><option value="profesional">Profesionales</option><option value="estudio">Estudios</option><option value="empresa">Empresas</option><option value="taller">Talleres</option><option value="espacio">Espacios</option></select><label for="filter-category">Rubro</label><select id="filter-category"><option value="">Todos los rubros</option></select><label for="filter-town">Localidad</label><select id="filter-town"><option value="">Todas las localidades</option></select><div class="actions"><button class="button primary" type="submit">Aplicar filtros</button><button id="clear-filters" class="button secondary" type="button">Limpiar</button></div></div></details></form></div></dialog>

@@ -645,5 +645,17 @@ html { scrollbar-gutter: stable; }
 .join-switch button[aria-pressed="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 4px #18114622; }
 #send-code-form .join-fields[hidden] { display: none; }
 
-/* Enlace a Novedades en el menú */
-.header-nav a.nav-link { text-decoration: none; }
+/* Botón Feed, con el mismo formato que Conecta */
+.feed-button { text-decoration: none; }
+.feed-button::after { content: none !important; }
+/* En celular, Feed y Conecta muestran ícono y texto chicos; en pantallas muy angostas, solo el ícono de Feed */
+@media (max-width: 700px) {
+  .map-experience .header-inner .account-actions { gap: 6px; flex-wrap: nowrap; }
+  .map-experience .feed-button { padding: 0 9px; }
+}
+@media (max-width: 430px) {
+  .map-experience .feed-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .map-experience .feed-button { padding: 0; width: 40px; justify-content: center; }
+}
+@media (max-width: 430px) { .map-experience .header-inner > .brand img { width: 88px; } }
+@media (max-width: 370px) { .map-experience .header-inner > .brand img { width: 74px; } .map-experience .conecta-button:not(.feed-button) { padding: 0 8px; } }

@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.42">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.44">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -92,7 +92,6 @@
         <button class="nav-button is-active" type="button" data-section="explore" aria-label="Explorar" aria-current="page">
           <svg class="icon"><use href="#i-compass"></use></svg><span>Explorar</span>
         </button>
-        <a class="nav-button nav-link" href="novedades/" id="news-nav"><svg class="icon"><use href="#i-news"></use></svg><span>Novedades</span></a>
         <button class="nav-button" type="button" data-section="opportunities" id="opportunities-nav" hidden><svg class="icon"><use href="#i-manage"></use></svg><span>Oportunidades</span></button>
         <button class="nav-button" type="button" data-section="saved" aria-label="Guardados">
           <svg class="icon"><use href="#i-bookmark"></use></svg><span>Guardados</span><span id="saved-count" class="saved-count" hidden></span>
@@ -105,6 +104,9 @@
         </button>
       </nav>
       <div class="account-actions">
+        <a class="button conecta-button feed-button" href="novedades/" id="news-nav" aria-label="Feed: en qué está trabajando la comunidad" title="Feed: en qué está trabajando la comunidad">
+          <svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg><span>Feed</span>
+        </a>
         <button type="button" class="button conecta-button" id="download-app-button" aria-label="MiDi Conecta, nuevo: encontrá con quién trabajar" title="MiDi Conecta: encontrá con quién trabajar">
           <svg class="icon" aria-hidden="true"><use href="#i-conecta"></use></svg><span class="conecta-button-text">Conecta</span><span class="conecta-new" aria-hidden="true">Nuevo</span>
         </button>

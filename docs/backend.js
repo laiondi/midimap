@@ -249,6 +249,7 @@ function backendSupabase() {
     track: (evento, ficha = null) => { client.rpc("registrar_metrica", { p_evento: evento, p_ficha: ficha }).then(() => {}, () => {}); },
     logSearch: (term, results) => { client.rpc("registrar_busqueda", { p_termino: term, p_resultados: results }).then(() => {}, () => {}); },
     metricsSummary: (days) => rpc("metricas_resumen", { p_dias: days }),
+    communityStats: (days) => rpc("metricas_comunidad", { p_dias: days }),
     myMetrics: () => rpc("mis_metricas"),
     withdraw: (draft) => mutate("retirar_de_revision", { p_version: draft.version }),
     pause: (draft) => mutate("pausar_ficha", { p_ficha: draft.id, p_version: draft.version }),
@@ -640,6 +641,18 @@ function backendDemo() {
     track: () => {},
     logSearch: () => {},
     myMetrics: async () => ({ vistas: 12, contactos: 3 }),
+    communityStats: async (days) => {
+      moderation();
+      const weeks = Math.ceil(days / 7) + 1;
+      const semanas = Array.from({ length: weeks }, (_, i) => {
+        const d = new Date(); d.setDate(d.getDate() - 7 * (weeks - 1 - i));
+        return { semana: d.toISOString().slice(0, 10), decisiones: 20 + i * 6, conexiones: i % 3 + 1, publicaciones: 2 + (i * 3) % 7, megusta: 5 + i * 4, visitas_feed: 30 + i * 11 };
+      });
+      return { dias: days, semanas,
+        conecta: { activos: 14, decisiones: 186, interes: 71, conexiones: 9, reportes: 1, bloqueos: 2 },
+        feed: { publicaciones: 23, autores: 11, con_imagen: 15, megusta: 64, visitas: 410, clics_ficha: 38, reportes: 1, borradas: 1,
+          destacadas: [{ nombre: "Estudio de ejemplo", texto: "Terminamos la identidad de una cervecería de Oberá.", megusta: 12 }, { nombre: "Taller de ejemplo", texto: "Nueva máquina de corte láser en el taller.", megusta: 8 }] } };
+    },
     metricsSummary: async (days) => {
       moderation();
       const today = new Date();

@@ -2,7 +2,7 @@ import '../profile-fields.js?v=2.8.0';
 import '../profile-media.js?v=2.8.0';
 import {categories,towns} from './labels.mjs?v=2.8.0';
 import {types,escapeHtml as html,contacts,validConfig,messageOf,swipeDirection,RequestGuard} from './core.mjs?v=2.8.0';
-import {createFeed} from '../novedades/feed.mjs?v=2.9.42';
+import {createFeed} from '../novedades/feed.mjs?v=2.9.45';
 let newsFeed=null;
 
 const $=id=>document.getElementById(id),guard=new RequestGuard();

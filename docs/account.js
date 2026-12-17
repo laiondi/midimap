@@ -766,7 +766,43 @@ async function loadStats() {
       '<section class="stats-block"><h3>Fichas más vistas</h3>' + list(data.fichas, [["Ficha", "nombre"], ["Vistas", "vistas", true], ["Contactos", "contactos", true]], "Todavía no hay visitas a fichas en este período.") + "</section>" +
       '<section class="stats-block"><h3>Lo más buscado</h3>' + list(data.busquedas, [["Búsqueda", "termino"], ["Veces", "cantidad", true]], "Todavía no hay búsquedas en este período.") + "</section>" +
       '<section class="stats-block stats-block--alert"><h3>Buscado y no encontrado</h3><p class="field-help">Servicios que la gente busca y no están en el mapa: pistas para convocatorias y capacitaciones.</p>' + list(data.sin_resultados, [["Búsqueda", "termino"], ["Veces", "cantidad", true]], "No hubo búsquedas sin resultados.") + "</section>" +
-    "</div>";
+    "</div>" +
+    '<div id="stats-community"><p class="field-help">Cargando Conecta y Feed…</p></div>';
+  await paintCommunityStats(days);
+}
+
+async function paintCommunityStats(days) {
+  const box = byId("stats-community");
+  let data;
+  try { data = await backend.communityStats(days); } catch { box.innerHTML = '<p class="field-help">No se pudieron cargar las estadísticas de Conecta y del Feed. Revisá que esté corrida la migración de estadísticas de comunidad.</p>'; return; }
+  const n = (value) => Number(value || 0).toLocaleString("es-AR");
+  const c = data.conecta || {}, f = data.feed || {}, weeks = data.semanas || [];
+  const tile = (value, label, help = "") => '<div class="stats-tile"' + (help ? ' title="' + escapeHtml(help) + '"' : "") + "><strong>" + n(value) + "</strong><span>" + label + "</span></div>";
+  const chart = (key, alt, label) => {
+    const max = Math.max(1, ...weeks.map((w) => Math.max(Number(w[key] || 0), alt ? Number(w[alt] || 0) : 0)));
+    const bar = (w) => {
+      const date = new Date(w.semana + "T12:00:00").toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+      const main = '<span style="--h:' + Math.round(Number(w[key] || 0) / max * 100) + '%"></span>';
+      const second = alt ? '<span class="alt" style="--h:' + Math.round(Number(w[alt] || 0) / max * 100) + '%"></span>' : "";
+      return '<div class="stats-bar' + (alt ? " is-pair" : "") + '" title="' + escapeHtml("Semana del " + date + ": " + n(w[key]) + (alt ? " · " + n(w[alt]) : "")) + '">' + main + second + "</div>";
+    };
+    return '<div class="stats-chart" role="img" aria-label="' + escapeHtml(label) + '">' + weeks.map(bar).join("") + '</div><div class="stats-axis"><span>Hace ' + weeks.length + " semanas</span><span>Esta semana</span></div>";
+  };
+  const interestRate = c.decisiones ? Math.round(c.interes / c.decisiones * 100) : 0;
+  box.innerHTML =
+    '<section class="stats-group" aria-labelledby="stats-conecta"><h3 id="stats-conecta">Conecta</h3><p class="field-help">Participación y conexiones en la app.</p>' +
+      '<div class="stats-tiles">' + tile(c.activos, "Perfiles con la participación activa", "Total actual") + tile(c.decisiones, "Perfiles recorridos", interestRate + "% marcados con interés") + tile(c.conexiones, "Conexiones nuevas") + tile((c.reportes || 0), "Reportes", n(c.bloqueos) + " bloqueos en total") + "</div>" +
+      '<section class="stats-block"><h3>Conexiones por semana</h3>' + chart("conexiones", null, "Conexiones nuevas por semana") + "</section>" +
+    "</section>" +
+    '<section class="stats-group" aria-labelledby="stats-feed"><h3 id="stats-feed">Feed</h3><p class="field-help">Publicaciones, «me gusta» y visitas al Feed.</p>' +
+      '<div class="stats-tiles">' + tile(f.publicaciones, "Publicaciones", n(f.con_imagen) + " con imagen") + tile(f.autores, "Fichas que publicaron") + tile(f.megusta, "«Me gusta»") + tile(f.visitas, "Visitas al Feed") + tile(f.clics_ficha, "Clics hacia fichas", "Desde una publicación a la ficha de quien publicó") + tile((f.reportes || 0) + (f.borradas || 0), "Reportes y borradas", n(f.reportes) + " reportes · " + n(f.borradas) + " borradas por Gestión") + "</div>" +
+      '<div class="stats-columns">' +
+        '<section class="stats-block"><h3>Publicaciones por semana</h3>' + chart("publicaciones", null, "Publicaciones por semana") + "</section>" +
+        '<section class="stats-block"><h3>Con más «me gusta»</h3>' + ((f.destacadas || []).length
+          ? (f.destacadas || []).map((p) => '<p class="stats-quote">«' + escapeHtml(p.texto) + "»<small>" + escapeHtml(p.nombre) + " · " + n(p.megusta) + " «me gusta»</small></p>").join("")
+          : '<p class="field-help">Todavía no hay publicaciones con «me gusta» en este período.</p>') + "</section>" +
+      "</div>" +
+    "</section>";
 }
 byId("stats-days").addEventListener("change", () => {
   void runAction(managementPanel, "review-message", loadStats, "No se pudieron cargar las estadísticas.");

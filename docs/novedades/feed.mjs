@@ -90,7 +90,7 @@ export function createFeed({ client, root, mapUrl = '../' }) {
     const reporting = state.reporting === p.id;
     return `<article class="feed-post${p.pendiente ? ' is-pending' : ''}" data-post="${html(p.id)}">
       <header class="feed-post-head">
-        <a class="feed-author" href="${html(mapUrl)}#perfil=${html(p.ficha)}">${avatar(p.nombre, p.foto_ruta)}<span><strong>${html(p.nombre)}</strong><small>${html([category, town].filter(Boolean).join(' · '))}</small></span></a>
+        <a class="feed-author" href="${html(mapUrl)}#perfil=${html(p.ficha)}&desde=feed">${avatar(p.nombre, p.foto_ruta)}<span><strong>${html(p.nombre)}</strong><small>${html([category, town].filter(Boolean).join(' · '))}</small></span></a>
         <time datetime="${html(p.creada)}">${html(ago(p.creada))}</time>
       </header>
       ${p.pendiente ? '<p class="feed-pending">En revisión: por ahora solo vos ves esta publicación. MiDi está revisando la imagen.</p>' : ''}
@@ -101,7 +101,7 @@ export function createFeed({ client, root, mapUrl = '../' }) {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.5 7.8 3.6 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.5 3.3 4.3 6.6-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>
           <span>${Number(p.megusta || 0)}</span>
         </button>
-        <a class="feed-link" href="${html(mapUrl)}#perfil=${html(p.ficha)}">Ver ficha</a>
+        <a class="feed-link" href="${html(mapUrl)}#perfil=${html(p.ficha)}&desde=feed">Ver ficha</a>
         <span class="feed-spacer"></span>
         ${canReport ? `<button type="button" class="feed-link" data-feed-report="${html(p.id)}">Reportar</button>` : ''}
         ${canDelete ? `<button type="button" class="feed-link is-danger" data-feed-delete="${html(p.id)}">Borrar</button>` : ''}
@@ -261,5 +261,15 @@ export function createFeed({ client, root, mapUrl = '../' }) {
     } catch (error) { say(await errorText(error, 'No se pudo enviar el reporte.'), true); }
   }
 
-  return { refresh: () => load(false) };
+  // Una visita al Feed por pestaña y por día (anónima).
+  function countVisit() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      if (sessionStorage.getItem('midi.feed.visita') === today) return;
+      sessionStorage.setItem('midi.feed.visita', today);
+    } catch { /* sin almacenamiento: se cuenta igual */ }
+    client.rpc('registrar_metrica', { p_evento: 'feed_visita', p_ficha: null }).then(() => {}, () => {});
+  }
+
+  return { refresh: () => { countVisit(); return load(false); } };
 }

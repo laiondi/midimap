@@ -547,7 +547,10 @@ function openLinkedProfile() {
   if (link.has("resena")) return;
   const id = link.get("perfil");
   const profile = findProfile(id);
-  if (profile) openProfile(profile);
+  if (profile) {
+    if (link.get("desde") === "feed" && !profile.demo) trackEvent("feed_a_ficha", profile.id);
+    openProfile(profile);
+  }
 }
 
 for (const dialog of selectAll("dialog")) {

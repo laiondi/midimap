@@ -678,3 +678,5 @@ html { scrollbar-gutter: stable; }
 .stats-bar span.alt { background: #c9cbe6; }
 .stats-quote { margin: 0 0 12px; font-size: 14px; color: var(--ink); }
 .stats-quote small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+.consent-check[hidden], .feed-consent[hidden] { display: none !important; }

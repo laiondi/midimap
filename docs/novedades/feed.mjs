@@ -5,6 +5,7 @@ import { categories, towns } from '../conecta/labels.mjs?v=2.8.0';
 const html = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const initialsOf = (name) => name?.trim().split(/\s+/).slice(0, 2).map((s) => s[0]).join('').toUpperCase() || 'MiDi';
 const CONSENT = 'imagenes-2026-12-01';
+const CONSENT_VERSION = '2026-12-01';
 
 function ago(iso) {
   const minutes = Math.max(0, (Date.now() - new Date(iso).getTime()) / 60000);
@@ -72,7 +73,7 @@ export function createFeed({ client, root, mapUrl = '../' }) {
       <div class="feed-form-head">${avatar(me.nombre, me.foto_ruta)}<label class="feed-label" for="feed-text">Contale a la comunidad en qué estás trabajando</label></div>
       <textarea id="feed-text" name="texto" maxlength="500" rows="3" placeholder="Por ejemplo: estamos terminando la identidad de una cervecería de Oberá…" required></textarea>
       <div class="feed-preview" data-feed="preview" hidden></div>
-      <label class="feed-consent" data-feed="consent" hidden><input type="checkbox" name="consent"> <span>Autorizo el análisis automático de la imagen antes de publicarla.</span></label>
+      <label class="feed-consent" data-feed="consent" hidden><input type="checkbox" name="consent"> <span>Autorizo el análisis automático de mis imágenes antes de publicarlas. Se pide una sola vez.</span></label>
       <div class="feed-form-actions">
         <label class="feed-attach"><input type="file" accept="image/jpeg,image/png,image/webp" data-feed="file"><span>Agregar imagen</span></label>
         <span class="feed-count" data-feed="count">0/500</span>
@@ -164,14 +165,21 @@ export function createFeed({ client, root, mapUrl = '../' }) {
   async function setImage(file) {
     const preview = $('preview');
     if (!file) { state.image = null; preview.hidden = true; preview.innerHTML = ''; $('consent').hidden = true; return; }
+    // La autorización se pide una sola vez por cuenta.
+    if (state.imagesOk === undefined) {
+      try {
+        const { data } = await client.rpc('mi_consentimiento', { p_documento: 'imagenes', p_version: CONSENT_VERSION });
+        state.imagesOk = data === true;
+      } catch { state.imagesOk = false; }
+    }
     try {
       state.image = await toJpeg(file);
       state.preview && URL.revokeObjectURL(state.preview);
       state.preview = URL.createObjectURL(state.image);
       preview.innerHTML = `<img src="${state.preview}" alt="Vista previa de la imagen"><button type="button" class="feed-link" data-feed-remove-image>Quitar imagen</button>`;
       preview.hidden = false;
-      $('consent').hidden = false;
-      say();
+      $('consent').hidden = state.imagesOk;
+      say(state.imagesOk ? 'La imagen se analiza automáticamente antes de publicarse.' : '');
     } catch (error) {
       state.image = null; say(error.message, true);
     }
@@ -181,11 +189,16 @@ export function createFeed({ client, root, mapUrl = '../' }) {
     if (state.busy) return;
     const texto = form.texto.value.trim();
     if (!texto) return say('Escribí algo para publicar.', true);
-    if (state.image && !form.consent.checked) return say('Para publicar con imagen, marcá la autorización del análisis.', true);
+    if (state.image && !state.imagesOk && !form.consent.checked) return say('Para publicar con imagen, marcá la autorización del análisis. Se pide una sola vez.', true);
     state.busy = true; form.querySelector('button[type=submit]').disabled = true; say('Publicando…');
     try {
       let imagen = null;
       if (state.image) {
+        if (!state.imagesOk) {
+          const { error: consentError } = await client.rpc('registrar_consentimiento', { p_documento: 'imagenes', p_version: CONSENT_VERSION });
+          if (consentError) throw Error('No se pudo guardar la autorización. Probá de nuevo.');
+          state.imagesOk = true; $('consent').hidden = true;
+        }
         const { data, error } = await client.functions.invoke('subir-foto', {
           body: state.image, headers: { 'Content-Type': 'image/jpeg', 'x-midi-imagen': 'muro', 'x-midi-consentimiento': CONSENT },
         });
@@ -271,5 +284,5 @@ export function createFeed({ client, root, mapUrl = '../' }) {
     client.rpc('registrar_metrica', { p_evento: 'feed_visita', p_ficha: null }).then(() => {}, () => {});
   }
 
-  return { refresh: () => { countVisit(); return load(false); } };
+  return { refresh: () => { countVisit(); state.imagesOk = undefined; return load(false); } };
 }

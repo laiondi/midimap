@@ -431,6 +431,7 @@ async function showEditor() {
     ownerPublic = visible;
     ownerBasic = visible ? await backend.publicBasic(draft.id).catch(() => false) : false;
     byId("image-moderation-consent").checked = false;
+    void refreshImageConsent();
     void loadOwnImageSafety();
     fillOwnerForm();
     void paintOwnerStats(visible);
@@ -512,7 +513,7 @@ async function uploadGallery(files, replacement = null) {
       for (const file of files) {
         const image = await convertirFoto(file);
         if (sessionUser?.id !== ownerId || ownerDraft?.id !== draftId) return;
-        const path = await backend.upload(image, "ficha", byId("image-moderation-consent").checked);
+        const path = await backend.upload(image, "ficha", await imagesAuthorized("image-moderation-consent"));
         if (sessionUser?.id !== ownerId || ownerDraft?.id !== draftId) return;
         if (replacement === null) ownerGallery.push(path); else ownerGallery[replacement] = path;
       }
@@ -1138,7 +1139,7 @@ byId("draft-photo").addEventListener("change", (event) => {
     try {
       const image = await convertirFoto(file);
       if (sessionUser?.id !== owner || ownerDraft?.id !== draft) return;
-      const path = await backend.upload(image, "ficha", byId("image-moderation-consent").checked);
+      const path = await backend.upload(image, "ficha", await imagesAuthorized("image-moderation-consent"));
       if (sessionUser?.id !== owner || ownerDraft?.id !== draft) return;
       ownerPhoto = path; await paintOwnerPhoto();
       feedback("editor-message", "Imagen cargada. Revisá su estado y guardá el borrador para conservarla.");
@@ -1261,3 +1262,35 @@ document.addEventListener("DOMContentLoaded", () => {
     void Promise.resolve(showAccess()).then(() => { if (!sessionUser) byId(wantsLogin ? "login-email" : "join-name")?.focus(); });
   }, 300);
 });
+
+
+// La autorización del análisis de imágenes se pide una sola vez por cuenta.
+let imageConsent = { user: null, ok: false };
+
+async function refreshImageConsent() {
+  const user = sessionUser?.id;
+  if (!user) { imageConsent = { user: null, ok: false }; paintImageConsent(); return; }
+  if (imageConsent.user === user && imageConsent.ok) { paintImageConsent(); return; }
+  let ok = false;
+  try { ok = Boolean(await backend.imageConsent()); } catch { ok = false; }
+  if (sessionUser?.id !== user) return;
+  imageConsent = { user, ok };
+  paintImageConsent();
+}
+
+function paintImageConsent() {
+  const ok = Boolean(sessionUser?.id) && imageConsent.user === sessionUser?.id && imageConsent.ok;
+  for (const id of ["image-moderation-consent", "ad-image-consent"]) {
+    const label = byId(id)?.closest("label");
+    if (label) label.hidden = ok;
+  }
+}
+
+async function imagesAuthorized(checkboxId) {
+  const user = sessionUser?.id;
+  if (user && imageConsent.user === user && imageConsent.ok) return true;
+  if (!byId(checkboxId)?.checked) return false;
+  await backend.acceptImages();
+  if (sessionUser?.id === user) { imageConsent = { user, ok: true }; paintImageConsent(); }
+  return true;
+}

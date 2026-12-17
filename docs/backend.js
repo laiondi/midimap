@@ -245,6 +245,8 @@ function backendSupabase() {
     save: (version, model) => mutate("guardar_ficha", { p_version: version, p_datos: model }),
     submit: (draft) => mutate("enviar_a_revision", { p_version: draft.version }),
     acceptPolicy: (document, version) => rpc("registrar_consentimiento", { p_documento: document, p_version: version }),
+    imageConsent: () => rpc("mi_consentimiento", { p_documento: "imagenes", p_version: "2026-12-01" }),
+    acceptImages: () => rpc("registrar_consentimiento", { p_documento: "imagenes", p_version: "2026-12-01" }),
     // Medición anónima: si falla, no interrumpe nada.
     track: (evento, ficha = null) => { client.rpc("registrar_metrica", { p_evento: evento, p_ficha: ficha }).then(() => {}, () => {}); },
     logSearch: (term, results) => { client.rpc("registrar_busqueda", { p_termino: term, p_resultados: results }).then(() => {}, () => {}); },
@@ -638,6 +640,8 @@ function backendDemo() {
     },
     submit: async (draft) => { requireOwner(); return transition(draft, (row) => { row.estado = "en_revision"; row.nota_revision = null; }); },
     acceptPolicy: async () => true,
+    imageConsent: async () => { const user = requireUser(); try { return localStorage.getItem("midi.demo.imagenes." + user.id) === "1"; } catch { return false; } },
+    acceptImages: async () => { const user = requireUser(); try { localStorage.setItem("midi.demo.imagenes." + user.id, "1"); } catch { /* sin almacenamiento */ } return true; },
     track: () => {},
     logSearch: () => {},
     myMetrics: async () => ({ vistas: 12, contactos: 3 }),

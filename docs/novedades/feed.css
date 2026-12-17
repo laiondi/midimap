@@ -57,3 +57,4 @@
 .feed-report div{display:flex;gap:14px;align-items:center}
 .feed-more{display:flex;justify-content:center}
 @media (max-width:480px){.feed-form,.feed-invite,.feed-post{padding:14px;border-radius:16px}}
+.feed-consent[hidden]{display:none!important}

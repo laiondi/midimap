@@ -1,4 +1,4 @@
-import { createFeed } from './feed.mjs?v=2.9.45';
+import { createFeed } from './feed.mjs?v=2.9.46';
 
 const config = typeof midiConfig === 'undefined' ? null : midiConfig;
 const valid = (() => { try { return new URL(config?.supabaseUrl?.trim()).protocol === 'https:' && /^sb_publishable_[\w-]+$/.test(config?.supabasePublishableKey?.trim()); } catch { return false; } })();

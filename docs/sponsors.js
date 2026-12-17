@@ -157,6 +157,7 @@ async function editSponsor(row = null) {
   }
   sponsorForm.elements.activo.checked = Boolean(row?.activo);
   sponsorForm.hidden = false;
+  void refreshImageConsent();
   byId("ad-title").focus({ preventScroll: true });
   await paintSponsorPhoto();
 }
@@ -183,7 +184,7 @@ byId("ad-image").addEventListener("change", (event) => {
     const user = sessionUser?.id, draft = sponsorDraftId;
     const image = await convertirFoto(file, true);
     if (sessionUser?.id !== user || !canManage || sponsorDraftId !== draft) return;
-    const path = await backend.upload(image, "patrocinio", byId("ad-image-consent").checked);
+    const path = await backend.upload(image, "patrocinio", await imagesAuthorized("ad-image-consent"));
     if (sessionUser?.id !== user || !canManage || sponsorDraftId !== draft) return;
     sponsorPhoto = path;
     await paintSponsorPhoto();

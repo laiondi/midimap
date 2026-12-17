@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="media.css?v=2.8.1">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.40">
+  <link rel="stylesheet" href="map-experience.css?v=2.9.41">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
@@ -38,7 +38,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.9.33"></script>
-  <script defer src="account.js?v=2.9.39"></script>
+  <script defer src="account.js?v=2.9.41"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -489,11 +489,15 @@
         <button type="button" class="button secondary" data-demo-login="cliente">Probar como cliente</button>
       </div>
       <form id="send-code-form" class="account-form" hidden>
-        <fieldset class="join-fields">
-          <legend>¿Es tu primera vez? Aparecé ya en el mapa</legend>
-          <p class="field-help">Si todavía no tenés ficha, con estos tres datos aparecés en el mapa apenas ingreses. Después completás el resto y MiDi lo revisa. Si ya tenés cuenta, dejalos vacíos.</p>
+        <div class="join-switch" role="group" aria-label="Elegí cómo ingresar">
+          <button type="button" data-join-mode="login" aria-pressed="true">Ya tengo cuenta</button>
+          <button type="button" data-join-mode="new" aria-pressed="false">Es mi primera vez</button>
+        </div>
+        <fieldset class="join-fields" hidden>
+          <legend>Aparecé ya en el mapa</legend>
+          <p class="field-help">Con estos tres datos aparecés en el mapa apenas ingreses. Después completás el resto de tu ficha y MiDi lo revisa.</p>
           <label for="join-name">Tu nombre o el de tu emprendimiento</label>
-          <input id="join-name" name="join_name" type="text" maxlength="70" autocomplete="organization">
+          <input id="join-name" name="join_name" type="text" maxlength="70" autocomplete="off">
           <div class="form-row">
             <div><label for="join-town">Localidad</label><select id="join-town" name="join_town"></select></div>
             <div><label for="join-category">Rama o rubro</label><select id="join-category" name="join_category"></select></div>

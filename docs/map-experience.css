@@ -638,3 +638,9 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 560px) { .join-fields .form-row { grid-template-columns: minmax(0, 1fr); } }
 #send-code-form .join-fields .consent-check span { font-weight: 500; }
 #send-code-form .join-fields label { font-size: 13px; }
+
+/* Ingreso: elegir entre "Ya tengo cuenta" y "Es mi primera vez" */
+.join-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 16px; padding: 4px; border-radius: 12px; background: #efedf5; }
+.join-switch button { min-height: 42px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: 600 14px var(--text); cursor: pointer; }
+.join-switch button[aria-pressed="true"] { background: var(--white); color: var(--ink); box-shadow: 0 1px 4px #18114622; }
+#send-code-form .join-fields[hidden] { display: none; }

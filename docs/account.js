@@ -945,9 +945,21 @@ async function resolveReview(approved) {
 }
 
 // Datos para la ficha básica: se guardan hasta que la persona ingresa el código.
+function setJoinMode(mode) {
+  const isNew = mode === "new";
+  for (const button of selectAll("[data-join-mode]")) button.setAttribute("aria-pressed", String(button.dataset.joinMode === mode));
+  select(".join-fields").hidden = !isNew;
+  byId("join-name").required = isNew;
+}
+for (const button of selectAll("[data-join-mode]")) button.addEventListener("click", () => {
+  setJoinMode(button.dataset.joinMode);
+  (button.dataset.joinMode === "new" ? byId("join-name") : byId("login-email")).focus();
+});
+
 function readJoinFields() {
+  if (select(".join-fields").hidden) return null;
   const nombre = byId("join-name").value.replace(/\s+/g, " ").trim();
-  if (!nombre) return null;
+  if (!nombre) throw Error("Escribí tu nombre o el de tu emprendimiento, o elegí «Ya tengo cuenta».");
   const localidad = byId("join-town").value, categoria = byId("join-category").value;
   if (nombre.length < 2) throw Error("Escribí un nombre de al menos 2 letras, o dejalo vacío si ya tenés cuenta.");
   if (!localidad || !categoria) throw Error("Para aparecer en el mapa elegí tu localidad y tu rubro.");
@@ -1208,6 +1220,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!/[?&]sumate\b/.test(location.search)) return;
   try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* sin historial */ }
   setTimeout(() => {
+    setJoinMode("new");
     void Promise.resolve(showAccess()).then(() => { if (!sessionUser) byId("join-name")?.focus(); });
   }, 300);
 });

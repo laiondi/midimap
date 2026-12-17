@@ -11,13 +11,13 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="../media.css?v=2.8.1">
-  <link rel="stylesheet" href="styles.css?v=2.9.42">
-  <link rel="stylesheet" href="../novedades/feed.css?v=2.9.46">
+  <link rel="stylesheet" href="styles.css?v=2.9.47">
+  <link rel="stylesheet" href="../novedades/feed.css?v=2.9.47">
   <script src="../frame-guard.js?v=2.9.25"></script>
   <script defer src="../captcha.js?v=2.9.27"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.9.46"></script>
+  <script type="module" src="app.mjs?v=2.9.47"></script>
   <script defer src="install.js?v=2.8.1"></script>
 </head>
 <body>
@@ -31,18 +31,18 @@
       <section id="setup" class="empty" hidden><p class="eyebrow">Nos estamos preparando</p><h1>Tu comunidad, más cerca.</h1><p>MiDi está preparando Conecta. Mientras tanto, podés explorar el Mapa Creativo.</p><a class="button primary map-link" href="../">Abrir el mapa</a></section>
       <section id="login" hidden>
         <div class="intro"><p class="eyebrow">La red que conecta tu talento</p><h1>Encontrá tu próxima conexión<span>.</span></h1><p>Personas, estudios y talleres que también buscan crear en compañía.</p><div class="intro-orbit" aria-hidden="true"><span>Diseño</span><span>Producción</span><span>Ideas</span><b>+</b></div></div>
-        <div class="panel"><h2>Entrá con tu cuenta del mapa</h2><p class="muted">Tu ficha aprobada ya es tu perfil de Conecta.</p>
+        <div class="panel"><h2>Entrá con tu cuenta del mapa</h2><p class="muted">Tu ficha del mapa ya es tu perfil de Conecta.</p>
           <form id="email-form"><label for="email">Correo de ingreso</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="Tu correo" required><div id="conecta-captcha" class="captcha-slot"></div><button class="button primary" type="submit">Recibir código</button></form>
           <form id="code-form" hidden><p id="code-destination" class="muted"></p><label for="code">Código del correo</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required><button class="button primary" type="submit">Ingresar a Conecta</button><button id="change-email" type="button" class="button text">Cambiar correo o pedir otro código</button></form>
           <p class="small">¿Todavía no tenés una ficha? <a class="map-link" href="../">Creala en el Mapa Creativo</a>.</p><p class="small">Usamos tu correo solo para enviarte el código de ingreso. <a class="map-link" href="../privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
         </div>
       </section>
-      <section id="gate" class="empty" hidden><p class="eyebrow">Tu perfil del mapa</p><h1>Empezá por tu ficha.</h1><p>Para conectar necesitás una ficha aprobada y publicada. Si ya la enviaste, podés consultar su estado en el mapa. Las cuentas administradoras gestionan la comunidad desde la web.</p><a class="button primary map-link" href="../">Ir a mi cuenta en el mapa</a><button id="gate-refresh" class="button secondary" type="button">Actualizar mi estado</button><button class="button text logout" type="button">Cerrar sesión</button></section>
+      <section id="gate" class="empty" hidden><p class="eyebrow">Tu perfil del mapa</p><h1>Empezá por sumarte al mapa.</h1><p>Para conectar necesitás aparecer en el Mapa Creativo. Alcanza con tu nombre, localidad y rubro. Las cuentas administradoras gestionan la comunidad desde la web.</p><a class="button primary map-link" href="../?sumate">Sumarme al mapa</a><button id="gate-refresh" class="button secondary" type="button">Actualizar mi estado</button><button class="button text logout" type="button">Cerrar sesión</button></section>
       <section id="workspace" hidden>
         <div class="page-heading"><div><p id="view-eyebrow" class="eyebrow">Tu comunidad creativa</p><h1 id="view-title">Descubrí tu red.</h1></div><button id="refresh" type="button" class="button compact secondary" aria-label="Actualizar perfiles y conexiones">Actualizar</button></div>
         <section id="discover-view">
           <div class="discover-controls"><button class="button compact secondary" type="button" data-open-filters>Filtros</button><button class="button compact secondary" type="button" data-action="reload">Actualizar</button></div>
-          <div id="participation" class="panel" hidden><div class="feature-symbol" aria-hidden="true">✳</div><h2>Tu próxima conexión empieza acá.</h2><p>Activá tu participación para mostrar tu ficha a otras personas de la comunidad.</p><p class="muted">Cuando ambos marquen interés, aparecerá la conexión. Podés pausar tu participación cuando quieras.</p><button id="activate" class="button primary" type="button">Activar mi perfil en Conecta</button></div>
+          <div id="participation" class="panel" hidden><div class="feature-symbol" aria-hidden="true">✳</div><h2>Tu próxima conexión empieza acá.</h2><p>Activá tu participación para mostrar tu perfil a otras personas de la comunidad.</p><p class="muted">Cuando ambos marquen interés, aparecerá la conexión. Podés pausar tu participación cuando quieras.</p><button id="activate" class="button primary" type="button">Activar mi perfil en Conecta</button></div>
           <div id="discovery" hidden>
 
             <div id="cards" aria-live="polite"></div>

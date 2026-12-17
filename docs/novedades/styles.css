@@ -24,3 +24,5 @@ a{color:inherit}
 .news-setup{color:var(--muted)}
 
 @media (max-width:480px){.news-heading h1{font-size:32px}}
+.news-profile-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-bottom:12px;font-weight:600;font-size:15px;color:var(--purple);text-decoration:none}
+.news-profile-back svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}

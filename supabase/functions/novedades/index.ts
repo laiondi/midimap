@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 // Muro de novedades.
 //  "publicar": revisa el texto con la moderación automática (OpenAI) y guarda la publicación.
 //              La imagen, si hay, ya pasó por "subir-foto" con destino "muro".
+//              El video va como link (YouTube, Vimeo o Instagram): MiDi no lo guarda ni lo incrusta.
 //  "borrar":   la borra quien la publicó o Gestión, junto con su imagen.
 
 const cors = {
@@ -14,6 +15,35 @@ const cors = {
 };
 const response = (status: number, payload: Record<string, unknown>) => Response.json(payload, { status, headers: cors });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// Deja el link de video en una forma única y segura, o devuelve null si no es de una plataforma admitida.
+export function normalizarVideo(valor: string): string | null {
+  let url: URL;
+  try { url = new URL(valor.trim()); } catch { return null; }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (url.username || url.password || (url.port && url.port !== "443")) return null;
+  const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+  const parts = url.pathname.split("/").filter(Boolean);
+  const yt = /^[A-Za-z0-9_-]{11}$/;
+  if (host === "youtube.com" || host === "music.youtube.com") {
+    if (parts[0] === "watch" && yt.test(url.searchParams.get("v") || "")) return "https://www.youtube.com/watch?v=" + url.searchParams.get("v");
+    if (["shorts", "live", "embed"].includes(parts[0]) && yt.test(parts[1] || "")) {
+      return parts[0] === "shorts" ? "https://www.youtube.com/shorts/" + parts[1] : "https://www.youtube.com/watch?v=" + parts[1];
+    }
+    return null;
+  }
+  if (host === "youtu.be") return yt.test(parts[0] || "") ? "https://www.youtube.com/watch?v=" + parts[0] : null;
+  if (host === "vimeo.com") {
+    const id = parts.find((part) => /^[0-9]{1,12}$/.test(part));
+    return id ? "https://vimeo.com/" + id : null;
+  }
+  if (host === "instagram.com") {
+    const kind = parts[0] === "reels" ? "reel" : parts[0];
+    if (["p", "reel", "tv"].includes(kind) && /^[A-Za-z0-9_-]{5,40}$/.test(parts[1] || "")) return `https://www.instagram.com/${kind}/${parts[1]}/`;
+    return null;
+  }
+  return null;
+}
 
 function key(name: string, legacy: string) {
   const value = Deno.env.get(name);
@@ -79,12 +109,15 @@ Deno.serve(async (request: Request) => {
     const imagen = body.imagen ? String(body.imagen) : null;
     if (texto.length < 1 || texto.length > 500) return response(400, { error: "Escribí hasta 500 caracteres." });
     if (imagen && !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(imagen)) return response(400, { error: "Volvé a subir la imagen." });
+    const videoTexto = body.video ? String(body.video).slice(0, 300) : "";
+    const video = videoTexto ? normalizarVideo(videoTexto) : null;
+    if (videoTexto && !video) return response(400, { error: "El link del video tiene que ser de YouTube, Vimeo o Instagram." });
 
     const apto = await textoApto(texto);
     if (apto === null) return response(503, { error: "No pudimos revisar el texto en este momento. Probá de nuevo en un rato." });
     if (!apto) return response(422, { error: "Ese texto no se puede publicar. Revisalo y probá de nuevo." });
 
-    const { data, error } = await server.rpc("crear_publicacion", { p_usuario: account.user.id, p_texto: texto, p_imagen: imagen });
+    const { data, error } = await server.rpc("crear_publicacion", { p_usuario: account.user.id, p_texto: texto, p_imagen: imagen, p_video: video });
     if (error) return response(error.code === "42501" ? 403 : 400, { error: error.message });
     return response(200, { id: data?.id });
   } catch (error) {

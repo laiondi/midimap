@@ -463,6 +463,7 @@ function openProfile(profile) {
         ${urlButton}${socialButton}${emailButton}${callButton}${whatsappButton}
         ${map ? `<button type="button" class="button secondary" data-show-on-map>${icon("pin")} Ver en el mapa</button>` : ""}
         <button type="button" class="button secondary" data-copy>Copiar enlace</button>
+        ${!profile.demo && backend ? `<a class="button secondary" data-social-link href="novedades/?perfil=${encodeURIComponent(profile.id)}">${icon("news")} Ver sus publicaciones</a>` : ""}
       </div>
       ${profile.canRecommend ? recommendationSection(profile) : ""}
       ${backend ? `<button type="button" class="text-button" data-report-content="${escapeHtml(profile.id)}">Reportar contenido de esta ficha</button>` : ""}
@@ -1162,6 +1163,6 @@ document.addEventListener("DOMContentLoaded", () => {
   } catch { trackEvent("visita"); }
 });
 document.addEventListener("click", (event) => {
-  const contact = event.target.closest("[data-contact-actions] a, [data-contact-actions] [data-email-contact]");
+  const contact = event.target.closest("[data-contact-actions] a:not([data-social-link]), [data-contact-actions] [data-email-contact]");
   if (contact && activeProfile && !activeProfile.demo) trackEvent("contacto", activeProfile.id);
 });

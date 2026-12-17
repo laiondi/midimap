@@ -8,12 +8,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; font-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Feed · Mapa Creativo de Misiones</title>
   <link rel="icon" href="../conecta/icons/icon-192.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=2.9.43">
-  <link rel="stylesheet" href="feed.css?v=2.9.46">
+  <link rel="stylesheet" href="styles.css?v=2.9.47">
+  <link rel="stylesheet" href="feed.css?v=2.9.47">
   <script src="../frame-guard.js?v=2.9.25"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.9.46"></script>
+  <script type="module" src="app.mjs?v=2.9.47"></script>
 </head>
 <body>
   <a class="skip" href="#content">Ir al contenido</a>
@@ -26,7 +26,8 @@
     </div>
   </header>
   <main id="content" class="news-main" tabindex="-1">
-    <div class="news-heading">
+    <a id="profile-back" class="news-profile-back" href="./" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Volver al Feed</a>
+    <div id="news-heading" class="news-heading">
       <p class="news-eyebrow">Mapa Creativo de Misiones</p>
       <h1>Feed</h1>
       <p>En qué está trabajando la comunidad creativa de Misiones.</p>

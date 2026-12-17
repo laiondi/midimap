@@ -58,3 +58,67 @@
 .feed-more{display:flex;justify-content:center}
 @media (max-width:480px){.feed-form,.feed-invite,.feed-post{padding:14px;border-radius:16px}}
 .feed-consent[hidden]{display:none!important}
+/* ===== Video por link ===== */
+button.feed-attach{background:none;color:inherit;font-family:inherit}
+.feed-video-field{display:grid;gap:6px}
+.feed-video-field label{font-weight:600;font-size:14px}
+.feed-video-field small{font-weight:400;color:var(--muted)}
+.feed-video-field input{min-height:44px;padding:0 12px;border:1px solid #d6d2df;border-radius:10px;font:inherit;font-size:15px;background:#fff;color:inherit}
+.feed-video{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--ink);color:var(--white);text-decoration:none}
+.feed-video:hover{background:#2a2266}
+.feed-video span:last-child{display:grid;gap:2px}
+.feed-video strong{font-size:15px}
+.feed-video small{font-size:13px;opacity:.8}
+.feed-video-play{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--pink)}
+.feed-video-play svg{width:20px;height:20px;fill:var(--white);margin-left:2px}
+.feed-post.is-highlight{outline:3px solid var(--gold);outline-offset:2px}
+.feed-author{color:inherit}
+
+/* ===== Perfil social (Feed y Conecta) ===== */
+.social-profile{display:block;background:var(--white);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.social-top{display:grid;gap:14px;padding:18px 18px 4px}
+.social-match{margin:0;padding:8px 12px;border-radius:10px;background:#fff3d1;font-size:13px;line-height:1.4}
+.social-head{display:flex;align-items:center;gap:20px}
+.social-avatar{position:relative;flex:none;width:84px;height:84px;border-radius:50%;background:var(--purple);color:var(--white);display:grid;place-items:center;overflow:hidden;font:700 30px Bricolage,Arial,sans-serif;box-shadow:0 0 0 3px var(--white),0 0 0 5px var(--pink)}
+.social-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.social-stats{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0;text-align:center}
+.social-stats div{display:flex;flex-direction:column-reverse}
+.social-stats dd{margin:0;font:700 22px Bricolage,Arial,sans-serif}
+.social-stats dt{font-size:12px;color:var(--muted)}
+.social-info{display:grid;gap:4px;justify-items:start}
+.social-info h2{margin:0;font:700 22px/1.15 Bricolage,Arial,sans-serif;letter-spacing:-.03em}
+.social-place{margin:0;font-size:14px;font-weight:600;color:var(--purple)}
+.social-bio{margin:4px 0 0;font-size:14px;line-height:1.5;white-space:pre-line}
+.social-chip{margin-top:6px;padding:4px 10px;border-radius:999px;background:#eceaf4;color:var(--purple);font-size:12px;font-weight:600}
+.social-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.social-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#eceaf4;color:var(--ink);font:600 14px Instrument,Arial,sans-serif;text-decoration:none;cursor:pointer;text-align:center}
+.social-button.is-main{background:var(--ink);color:var(--white)}
+.social-button svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.social-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.social-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 14px Instrument,Arial,sans-serif;cursor:pointer}
+.social-tabs button[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.social-tabs svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.social-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+.social-grid[hidden],.social-list[hidden]{display:none}
+.social-tile{position:relative;aspect-ratio:1/1;overflow:hidden;border:0;padding:0;background:var(--paper);color:var(--ink);text-align:left;cursor:pointer;font-family:inherit}
+.social-tile:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.social-tile.tone-0{background:var(--paper);color:var(--ink)}
+.social-tile.tone-1{background:var(--ink);color:var(--white)}
+.social-tile.tone-2{background:var(--gold);color:var(--ink)}
+.social-tile.tone-3{background:var(--purple);color:var(--white)}
+.social-tile.tone-4{background:#fde1eb;color:var(--ink)}
+.social-tile.is-pending{opacity:.6}
+.social-tile-photo{position:absolute;inset:0;background:#e4e1e9}
+.social-tile-photo img{width:100%;height:100%;object-fit:cover}
+.social-tile-text{position:absolute;inset:0 0 24px;padding:10px 10px 0;font-size:12px;line-height:1.35;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.social-likes{position:absolute;left:6px;bottom:5px;display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700}
+.social-tile.has-image .social-likes,.social-tile.has-image .social-video-mark{color:var(--white);text-shadow:0 1px 3px rgb(0 0 0/.6)}
+.social-likes svg{width:11px;height:11px;fill:currentColor}
+.social-video-mark{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pink)}
+.social-video-mark svg{width:12px;height:12px;fill:var(--white);margin-left:1px}
+.social-body .feed{padding:12px}
+.social-empty{margin:0;padding:28px 18px;text-align:center;color:var(--muted);font-size:14px}
+.social-bottom{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px 14px;background:var(--white);border-top:1px solid var(--line);box-shadow:0 -10px 24px rgb(24 17 70/.08)}
+.social-bottom .button{min-height:52px}
+.social-note{margin:0;padding:12px 14px;border-radius:12px;background:var(--paper);font-size:13px;line-height:1.5;color:var(--muted)}
+.social-tile:has(.social-video-mark) .social-tile-text{padding-right:32px}

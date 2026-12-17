@@ -2,8 +2,9 @@ import '../profile-fields.js?v=2.8.0';
 import '../profile-media.js?v=2.8.0';
 import {categories,towns} from './labels.mjs?v=2.8.0';
 import {types,escapeHtml as html,contacts,validConfig,messageOf,swipeDirection,RequestGuard} from './core.mjs?v=2.8.0';
-import {createFeed} from '../novedades/feed.mjs?v=2.9.46';
-let newsFeed=null;
+import {createFeed} from '../novedades/feed.mjs?v=2.9.47';
+import {createProfile} from '../novedades/perfil.mjs?v=2.9.47';
+let newsFeed=null,card=null,ownCard=null,dialogProfile=null;
 
 const $=id=>document.getElementById(id),guard=new RequestGuard();
 const state={session:null,context:null,ready:false,busy:false,view:'discover',rows:[],connections:[],feedLoading:false,connectionsLoading:false,filters:{categoria:'',localidad:'',tipo:''},email:'',reported:null};
@@ -53,12 +54,44 @@ function profile(p,{swipe=false,withContacts=false,own=false,expanded=false}={})
     <div class="photo" data-photo="${html(p.foto_ruta||'')}"><span class="initials" aria-hidden="true">${html(initials)}</span>${controls}</div>
     <div class="profile-copy"><span class="type">${html(types[p.tipo_perfil]||'Perfil creativo')}</span><h2>${html(p.nombre)}</h2><p class="location">${html(label(categories,p.categoria))} · ${html(label(towns,p.localidad))}</p><p class="services">${html(p.servicios)}</p><p class="description${compact?' compact-description':''}">${html(p.descripcion)}</p>${equipment}
     ${!compact&&(withContacts||own||expanded)?`<div class="profile-media" data-profile-media="${html(p.id)}" aria-live="polite"></div>`:''}
-    ${withContacts&&!compact?`<div class="contact-links">${contacts(p).map(([text,url])=>`<a class="button secondary" href="${html(url)}"${url.startsWith('https:')?' target="_blank" rel="noopener noreferrer"':''}>${html(text)}</a>`).join('')}</div>`:''}
+    ${withContacts&&!compact?`<div class="contact-links">${contacts(p).map(([text,url])=>`<a class="button secondary" href="${html(url)}"${url.startsWith('https:')?' target="_blank" rel="noopener noreferrer"':''}>${html(text)}</a>`).join('')}</div>${contacts(p).length?'':'<p class="small muted">Todavía no cargó datos de contacto en su ficha del mapa.</p>'}<button class="button secondary" type="button" data-social-open="${html(p.id)}">Ver perfil y publicaciones</button>`:''}
     ${compact?`<div class="card-detail-actions"><button class="button text" type="button" data-profile-details="${html(p.id)}">Ver ficha completa</button>${!own?`<button class="button text" type="button" data-report="${html(p.id)}" aria-label="Reportar o bloquear este perfil">Reportar</button>`:''}</div>`:''}
     ${!own&&!swipe&&!compact?`<button class="button text" type="button" data-report="${html(p.id)}">Reportar o bloquear</button>`:''}
     ${swipe?'<div class="swipe-actions"><button class="button secondary" id="pass" type="button">Pasar</button><button class="button primary" id="interest" type="button">Me interesa</button></div>':''}
     </div></article>`;
 }
+// Perfil social (estilo red social): datos de la ficha y lo que publicó en el Feed.
+function coincidence(p){const own=state.context?.ficha||{},parts=[];if(own.categoria&&own.categoria===p.categoria)parts.push(`<strong>${html(label(categories,p.categoria))}</strong>`);if(own.localidad&&own.localidad===p.localidad)parts.push(`<strong>${html(label(towns,p.localidad))}</strong>`);return parts.length?`<p class="social-match">Coinciden en ${parts.join(' y en ')}</p>`:'';}
+function socialCard(p){
+  if(card?.id===p.id)return card.el;
+  card?.profile.destroy();
+  const el=document.createElement('article');el.className='social-card swipe';el.id='swipe-card';
+  el.innerHTML='<div class="social-card-bar"><button class="card-control" type="button" data-open-filters>Filtros</button><button class="card-control" type="button" data-action="reload" aria-label="Actualizar perfiles">↻</button></div><div class="social-card-body"></div>';
+  const profile=createProfile({client,root:el.querySelector('.social-card-body'),ficha:p.id,mapUrl:'../',initial:p,top:coincidence(p),mapButton:false,
+    actions:`${p.basica?'':`<button class="social-button" type="button" data-profile-details="${html(p.id)}">Ver ficha completa</button>`}<button class="social-button" type="button" data-report="${html(p.id)}">Reportar</button>`,
+    bottom:'<div class="social-bottom"><button class="button secondary" id="pass" type="button">Pasar</button><button class="button primary" id="interest" type="button">Me interesa</button></div>'});
+  card={id:p.id,el,profile};return el;
+}
+function ownProfile(){
+  const p=state.context.ficha;
+  if(ownCard?.id===p.id)return ownCard.el;
+  ownCard?.profile.destroy();
+  const el=document.createElement('div');el.className='own-social';
+  const profile=createProfile({client,root:el,ficha:p.id,mapUrl:'../',initial:p,mapNewTab:true,onProfile:openSocial,
+    top:p.basica?'<p class="social-note">Tu perfil está en construcción. Completá tu ficha en el mapa para sumar foto, descripción y datos de contacto.</p>':'',
+    actions:'<button class="social-button" type="button" data-open-account>Mi cuenta</button>'});
+  ownCard={id:p.id,el,profile};return el;
+}
+function openSocial(id){
+  const connection=state.connections.find(c=>c.ficha.id===id)?.ficha;
+  const initial=connection||state.rows.find(r=>r.id===id)||null;
+  dialogProfile?.destroy();
+  const body=$('profile-detail-body');body.replaceChildren();const root=document.createElement('div');body.append(root);
+  const links=connection?contacts(connection).map(([text,url])=>`<a class="social-button" href="${html(url)}"${url.startsWith('https:')?' target="_blank" rel="noopener noreferrer"':''}>${html(text)}</a>`).join(''):'';
+  dialogProfile=createProfile({client,root,ficha:id,mapUrl:'../',initial,mapNewTab:true,actions:links,onProfile:openSocial});
+  if(!$('profile-details-dialog').open)$('profile-details-dialog').showModal();
+}
+
 function openProfileDetails(id){
   const own=state.context?.ficha?.id===id;
   const connection=state.connections.find(c=>c.ficha.id===id)?.ficha;
@@ -92,7 +125,7 @@ function paint(){
   if(state.view==='discover'&&state.context.matching_activo){
     if(!online())$('cards').innerHTML=empty('Volvemos cuando haya conexión.','Necesitás internet para explorar y guardar tus decisiones.');
     else if(state.feedLoading)$('cards').innerHTML='<div class="empty"><div class="loader"></div><p>Cargando perfiles…</p></div>';
-    else if(state.rows[0])$('cards').innerHTML=profile(state.rows[0],{swipe:true});
+    else if(state.rows[0])$('cards').replaceChildren(socialCard(state.rows[0]));
     else $('cards').innerHTML=empty('Estás al día.','No hay otros perfiles activos para estos filtros. Cada persona tiene que activar su participación en Conecta.','<button class="button primary" data-action="reload" type="button">Actualizar perfiles</button><button class="button secondary" data-action="reset" type="button">Volver a ver perfiles que pasé</button>');
   }
   if(state.view==='connections'){
@@ -101,7 +134,7 @@ function paint(){
     else if(state.connectionsLoading)$('connections').innerHTML='<div class="empty"><div class="loader"></div><p>Cargando conexiones…</p></div>';
     else $('connections').innerHTML=state.connections.length?state.connections.map(c=>profile(c.ficha,{withContacts:true})).join(''):empty('La próxima conexión está por llegar.','Marcá los perfiles que te interesan. Cuando el interés sea mutuo, van a aparecer acá.','<button class="button primary" type="button" data-view="discover">Descubrir perfiles</button>');
   }
-  if(state.view==='profile'){$('my-profile').innerHTML=profile(state.context.ficha,{own:true});$('toggle-participation').textContent=state.context.matching_activo?'Pausar participación':'Activar participación';$('session-email').textContent=state.session.user.email||'';}
+  if(state.view==='profile'){$('my-profile').replaceChildren(ownProfile());$('toggle-participation').textContent=state.context.matching_activo?'Pausar participación':'Activar participación';$('session-email').textContent=state.session.user.email||'';}
   setButtons();void paintPhotos();void paintMedia();
 }
 async function rpc(name,args){if(!client)throw Error('Conecta no está disponible en este momento.');if(!online())throw Error('Necesitás conexión para completar esta acción.');const r=await client.rpc(name,args);if(r.error)throw r.error;return r.data;}
@@ -145,7 +178,7 @@ async function paintMedia(){
 }
 function adoptSession(session){
   const changed=(state.session?.user.id||null)!==(session?.user.id||null);guard.setUser(session?.user.id||null);state.session=session;
-  if(changed){if(session)state.ready=false;state.context=null;state.rows=[];state.connections=[];state.busy=false;state.view='discover';state.reported=null;$('session-email').textContent='';$('code-destination').textContent='';$('match-description').textContent='';$('report-name').textContent='';$('reason').value='';$('code').value='';photoUrls.clear();mediaUrls.clear();state.filters={categoria:'',localidad:'',tipo:''};$('filters').reset();for(const id of ['report-dialog','match-dialog','profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();}
+  if(changed){card?.profile.destroy();ownCard?.profile.destroy();card=null;ownCard=null;if(session)state.ready=false;state.context=null;state.rows=[];state.connections=[];state.busy=false;state.view='discover';state.reported=null;$('session-email').textContent='';$('code-destination').textContent='';$('match-description').textContent='';$('report-name').textContent='';$('reason').value='';$('code').value='';photoUrls.clear();mediaUrls.clear();state.filters={categoria:'',localidad:'',tipo:''};$('filters').reset();for(const id of ['report-dialog','match-dialog','profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();}
   if(!session){state.ready=true;state.context=null;state.rows=[];state.connections=[];}
   paint();
 }
@@ -155,7 +188,8 @@ async function refresh(){
   try{
     const r=await client.auth.getSession();if(!valid())return;if(r.error)throw r.error;
     adoptSession(r.data.session);valid=guard.next('context');
-    const context=state.session?await rpc('contexto_comunidad'):null;if(!valid())return;
+    const context=state.session?await rpc('contexto_conecta'):null;if(!valid())return;
+    if(ownCard&&JSON.stringify(ownCard.profile.data()?.foto_ruta)!==JSON.stringify(context?.ficha?.foto_ruta)){ownCard.profile.destroy();ownCard=null;}
     state.context=context;state.ready=true;
     if(!context?.ficha||!context.matching_activo){state.rows=[];state.connections=[];}
     paint();if(context?.ficha&&context.matching_activo)await loadView();
@@ -173,7 +207,7 @@ async function loadConnections(){
   catch(e){if(valid())message(messageOf(e));}
   finally{if(valid()){state.connectionsLoading=false;paint();}}
 }
-async function loadView(){if(state.view==='news'&&client&&online()){newsFeed||=createFeed({client,root:$('news-feed'),mapUrl:'../'});await newsFeed.refresh();return;}if(!state.context?.matching_activo||!online())return;if(state.view==='discover')await loadFeed();else if(state.view==='connections')await loadConnections();}
+async function loadView(){if(state.view==='news'&&client&&online()){newsFeed||=createFeed({client,root:$('news-feed'),mapUrl:'../',onProfile:openSocial});await newsFeed.refresh();return;}if(!state.context?.matching_activo||!online())return;if(state.view==='discover')await loadFeed();else if(state.view==='connections')await loadConnections();}
 function go(view){if(!['discover','news','connections','profile'].includes(view)||state.busy)return;for(const id of ['profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();state.view=view;message();paint();$('content').focus();void loadView();}
 async function run(action,{report=false}={}){
   if(state.busy)return;const valid=guard.next('action');state.busy=true;message();if(report)$('report-error').hidden=true;setButtons();
@@ -188,7 +222,7 @@ function openReport(id){if(state.busy)return;const p=state.rows.find(p=>p.id===i
 async function report(blockOnly){const p=state.reported;if(!p)return;if(blockOnly&&!confirm(`¿Bloquear a ${p.nombre}? Dejará de aparecer en tus búsquedas y conexiones.`))return;await run(async valid=>{if(!blockOnly)await rpc('reportar_ficha',{p_destino:p.id,p_motivo:$('reason').value.trim()});if(!valid())return;await rpc('bloquear_ficha',{p_destino:p.id});if(!valid())return;state.rows=state.rows.filter(r=>r.id!==p.id);state.connections=state.connections.filter(r=>r.ficha.id!==p.id);$('report-dialog').close();state.reported=null;message(blockOnly?'Perfil bloqueado.':'Reporte enviado a MiDi. El perfil también quedó bloqueado para vos.',false);},{report:true});}
 async function toggleParticipation(){const next=!state.context?.matching_activo;if(!next&&!confirm('¿Pausar tu participación en Conecta? Tu ficha seguirá publicada en el mapa.'))return;await run(async valid=>{const c=await rpc('configurar_matching',{p_activa:next});if(!valid())return;guard.next('feed');guard.next('connections');state.context=c;state.rows=[];state.connections=[];paint();if(next)await loadView();});}
 function resetDrag(){if(!drag)return;const el=drag.element;el.classList.remove('is-moving');el.style.transform='';drag=null;}
-document.addEventListener('pointerdown',event=>{const element=event.target.closest('#swipe-card');if(!element||drag||event.isPrimary===false||state.busy||event.button!==0||event.target.closest('a,button,select,input,textarea'))return;drag={element,id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,dy:0,locked:false};});
+document.addEventListener('pointerdown',event=>{const element=event.target.closest('#swipe-card');if(!element||drag||event.isPrimary===false||state.busy||event.button!==0||event.target.closest('a,select,input,textarea,.social-bottom,.social-actions,.social-tabs,.card-control,.social-list'))return;drag={element,id:event.pointerId,x:event.clientX,y:event.clientY,dx:0,dy:0,locked:false};});
 document.addEventListener('pointermove',event=>{if(!drag||drag.id!==event.pointerId)return;drag.dx=event.clientX-drag.x;drag.dy=event.clientY-drag.y;if(!drag.locked&&Math.abs(drag.dx)>14&&Math.abs(drag.dx)>Math.abs(drag.dy)*1.3){drag.locked=true;drag.element.setPointerCapture(event.pointerId);drag.element.classList.add('is-moving');}if(drag.locked)drag.element.style.transform=`translateX(${drag.dx}px) rotate(${Math.max(-10,Math.min(10,drag.dx*.025))}deg)`;});
 document.addEventListener('pointerup',event=>{if(!drag||drag.id!==event.pointerId)return;const d=drag,choice=d.locked?swipeDirection(d.dx,d.dy,d.element.clientWidth):0;resetDrag();if(choice)void swipe(choice>0);});
 document.addEventListener('pointercancel',resetDrag);
@@ -222,7 +256,8 @@ if(document.readyState==='complete')init();else document.addEventListener('DOMCo
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button||state.busy)return;
   if(button.dataset.profileDetails)openProfileDetails(button.dataset.profileDetails);
+  if(button.dataset.socialOpen)openSocial(button.dataset.socialOpen);
   if(button.hasAttribute('data-open-filters')){$('filters').querySelector('details').open=true;$('filters-dialog').showModal();}
   if(button.hasAttribute('data-open-account'))$('account-settings-dialog').showModal();
 });
-$('profile-details-dialog').addEventListener('close',()=>{$('profile-detail-body').replaceChildren();});
+$('profile-details-dialog').addEventListener('close',()=>{dialogProfile?.destroy();dialogProfile=null;$('profile-detail-body').replaceChildren();});

@@ -1,0 +1,4 @@
+.basic-profile-notice { margin: 12px 0; padding: 12px 14px; border: 1px solid #d7d3e8; border-radius: 12px; background: #eeebf7; color: #181146; font-size: 14px; line-height: 1.5; }
+.basic-profile-notice[data-kind="urgent"] { border-color: #e2b52a; background: #fff3cf; }
+.basic-profile-notice[data-kind="expired"] { border-color: #e8a1b7; background: #fff0f5; }
+.basic-profile-notice[hidden] { display: none; }

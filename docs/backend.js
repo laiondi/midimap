@@ -234,6 +234,7 @@ function backendSupabase() {
     ownerDraft: async (userId) => dato(await client.from("fichas").select(fichaFields).eq("titular", userId).maybeSingle()),
     publicVisible: async (id) => Boolean(dato(await client.from("fichas_publicadas").select("id").eq("id", id).maybeSingle())),
     publicBasic: async (id) => dato(await client.from("fichas_publicadas").select("basica").eq("id", id).maybeSingle())?.basica === true,
+    basicDeadline: () => rpc("plazo_ficha_basica"),
     createBasic: async (data) => {
       const { data: result, error } = await client.functions.invoke("crear-ficha-basica", { body: data });
       if (error) {
@@ -360,7 +361,7 @@ function backendDemo() {
     } catch {
       data = null;
     }
-    return {
+    const state = {
       drafts: data?.drafts || {}, published: data?.published || {},
       examples: data?.examples || structuredClone(sampleDrafts), recommendations: data?.recommendations || [],
       sponsors: data?.sponsors || Object.fromEntries(sampleAds.map((row) => [row.id, { ...row }])),
@@ -369,7 +370,20 @@ function backendDemo() {
       safetyImages: data?.safetyImages || {}, contentReports: data?.contentReports || {}, restrictions: data?.restrictions || {},
       opportunities: data?.opportunities || {}, applications: data?.applications || {},
       downloads: data?.downloads || {android_url: "", ios_url: ""}, opportunityReads: data?.opportunityReads || {},
+      expiredBasics: data?.expiredBasics || {},
     };
+    let changed = false;
+    for (const [owner, row] of Object.entries(state.drafts)) {
+      if (state.published[row.id]?.basica && !row.basica_vence) {
+        row.basica_vence = new Date(Date.now() + 7 * 86400000).toISOString(); changed = true;
+      }
+      if (row.basica_vence && Date.parse(row.basica_vence) <= Date.now() && row.estado !== "en_revision") {
+        delete state.drafts[owner]; delete state.published[row.id];
+        state.expiredBasics[owner] = true; changed = true;
+      }
+    }
+    if (changed) write(state);
+    return state;
   }
   function write(state) {
     try { localStorage.setItem(stateKey, JSON.stringify(state)); }
@@ -597,13 +611,17 @@ function backendDemo() {
     },
     ownerDraft: async (id) => requireOwner().id === id ? read().drafts[id] || null : null,
     publicBasic: async (id) => read().published[id]?.basica === true,
+    basicDeadline: async () => {
+      const state = read(), owner = current()?.id, row = state.drafts[owner];
+      return { ficha: row?.id || null, vence: row?.basica_vence || null, en_revision: row?.estado === "en_revision", ahora: new Date().toISOString(), eliminada: !row && Boolean(state.expiredBasics[owner]) };
+    },
     createBasic: async ({ nombre, localidad, categoria }) => {
       const { id } = requireOwner();
       const s = read();
       if (s.drafts[id]) return { ficha: s.drafts[id].id, creada: false };
       if (!towns[localidad] || !categories[categoria]) throw Error("Elegí la localidad y el rubro.");
       const row = { id, titular: id, tipo_perfil: "profesional", version: 1, estado: "publicada", nombre, categoria, localidad,
-        servicios: "", descripcion: "", acepta_publicar: true, actualizada: new Date().toISOString() };
+        servicios: "", descripcion: "", acepta_publicar: true, actualizada: new Date().toISOString(), basica_vence: new Date(Date.now() + 7 * 86400000).toISOString() };
       s.drafts[id] = row;
       s.published[id] = { ...row, basica: true };
       write(s);
@@ -628,6 +646,7 @@ function backendDemo() {
       delete cleanModel.publicar_cuit;
       const row = {
         ...cleanModel,
+        basica_vence: before?.basica_vence || null,
         herramientas: Object.hasOwn(model,"herramientas") ? MidiProfileFields.tools(model.herramientas) : [...(before?.herramientas || [])],
         tipo_perfil: profileType, cv_ruta: profileType === "profesional" ? (Object.hasOwn(model, "cv_ruta") ? model.cv_ruta : before?.cv_ruta ?? null) : null,
         galeria_rutas: [...gallery], id: before?.id || crypto.randomUUID(),
@@ -671,7 +690,7 @@ function backendDemo() {
         fichas, busquedas: [{ termino: "imprenta", cantidad: 31, sin_resultados: 0 }, { termino: "logo", cantidad: 24, sin_resultados: 0 }, { termino: "corte laser", cantidad: 17, sin_resultados: 17 }, { termino: "fotografia", cantidad: 12, sin_resultados: 3 }],
         sin_resultados: [{ termino: "corte laser", cantidad: 17 }, { termino: "bordado", cantidad: 9 }, { termino: "fotografia", cantidad: 3 }] };
     },
-    withdraw: async (draft) => transition(draft, (row) => { row.estado = "borrador"; }),
+    withdraw: async (draft) => transition(draft, (row) => { row.estado = "borrador"; if (row.basica_vence) row.basica_vence = new Date(Date.now() + 7 * 86400000).toISOString(); }),
     pause: async (draft) => transition(draft, (row, storage) => {
       row.estado = "pausada";
       delete storage.published[row.id];
@@ -700,6 +719,7 @@ function backendDemo() {
       delete storage.drafts[titular];
       delete storage.examples[titular];
       delete storage.published[row.id];
+      delete storage.expiredBasics[titular];
       storage.recommendations = storage.recommendations.filter((entry) => entry.id !== row.id && entry.by !== row.id);
       write(storage);
     },
@@ -722,6 +742,8 @@ function backendDemo() {
         }
         row.estado = approved ? "publicada" : "correcciones";
         row.nota_revision = approved ? null : note;
+        if (approved) delete row.basica_vence;
+        else if (row.basica_vence) row.basica_vence = new Date(Date.now() + 7 * 86400000).toISOString();
         if (approved) storage.published[row.id] = structuredClone(row);
       }, draft.titular);
     },

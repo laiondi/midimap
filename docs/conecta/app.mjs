@@ -1,9 +1,10 @@
 import '../profile-fields.js?v=2.8.0';
 import '../profile-media.js?v=2.8.0';
+import '../basic-profile.js?v=2.9.48';
 import {categories,towns} from './labels.mjs?v=2.8.0';
 import {types,escapeHtml as html,contacts,validConfig,messageOf,swipeDirection,RequestGuard} from './core.mjs?v=2.8.0';
-import {createFeed} from '../novedades/feed.mjs?v=2.9.47';
-import {createProfile} from '../novedades/perfil.mjs?v=2.9.47';
+import {createFeed} from '../novedades/feed.mjs?v=2.9.48';
+import {createProfile} from '../novedades/perfil.mjs?v=2.9.48';
 let newsFeed=null,card=null,ownCard=null,dialogProfile=null;
 
 const $=id=>document.getElementById(id),guard=new RequestGuard();
@@ -103,6 +104,8 @@ function openProfileDetails(id){
 
 function setButtons(){for(const b of document.querySelectorAll('#workspace button,#login button,#gate button,#report-dialog button')){if(b.matches('.logout,.close,[data-close]'))continue;b.disabled=state.busy||!online();}for(const b of document.querySelectorAll('#tabs button'))b.disabled=state.busy;}
 function paint(){
+  MidiBasicProfile.paint($('basic-deadline'),state.deadline);
+  MidiBasicProfile.paint($('gate-basic-deadline'),state.deadline);
   $('loading').hidden=state.ready;
   const configured=!!client;
   $('setup').hidden=!state.ready||configured;
@@ -178,6 +181,7 @@ async function paintMedia(){
 }
 function adoptSession(session){
   const changed=(state.session?.user.id||null)!==(session?.user.id||null);guard.setUser(session?.user.id||null);state.session=session;
+  if(changed||!session)state.deadline=null;
   if(changed){card?.profile.destroy();ownCard?.profile.destroy();card=null;ownCard=null;if(session)state.ready=false;state.context=null;state.rows=[];state.connections=[];state.busy=false;state.view='discover';state.reported=null;$('session-email').textContent='';$('code-destination').textContent='';$('match-description').textContent='';$('report-name').textContent='';$('reason').value='';$('code').value='';photoUrls.clear();mediaUrls.clear();state.filters={categoria:'',localidad:'',tipo:''};$('filters').reset();for(const id of ['report-dialog','match-dialog','profile-details-dialog','filters-dialog','account-settings-dialog'])if($(id).open)$(id).close();}
   if(!session){state.ready=true;state.context=null;state.rows=[];state.connections=[];}
   paint();
@@ -188,7 +192,8 @@ async function refresh(){
   try{
     const r=await client.auth.getSession();if(!valid())return;if(r.error)throw r.error;
     adoptSession(r.data.session);valid=guard.next('context');
-    const context=state.session?await rpc('contexto_conecta'):null;if(!valid())return;
+    const [context,deadline]=state.session?await Promise.all([rpc('contexto_conecta'),rpc('plazo_ficha_basica').catch(()=>null)]):[null,null];if(!valid())return;
+    state.deadline=MidiBasicProfile.received(deadline);
     if(ownCard&&JSON.stringify(ownCard.profile.data()?.foto_ruta)!==JSON.stringify(context?.ficha?.foto_ruta)){ownCard.profile.destroy();ownCard=null;}
     state.context=context;state.ready=true;
     if(!context?.ficha||!context.matching_activo){state.rows=[];state.connections=[];}

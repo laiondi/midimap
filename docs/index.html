@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="assets/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="assets/vendor/maplibre/maplibre-gl.css">
   <link rel="stylesheet" href="media.css?v=2.8.1">
+  <link rel="stylesheet" href="basic-profile.css?v=2.9.48">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
   <link rel="stylesheet" href="map-experience.css?v=2.9.46">
@@ -25,7 +26,8 @@
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
-  <script defer src="backend.js?v=2.9.46"></script>
+  <script defer src="basic-profile.js?v=2.9.48"></script>
+  <script defer src="backend.js?v=2.9.48"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
@@ -38,7 +40,7 @@
   <script defer src="opportunities.js?v=2.9.14"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.9.33"></script>
-  <script defer src="account.js?v=2.9.46"></script>
+  <script defer src="account.js?v=2.9.48"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -500,7 +502,7 @@
         </div>
         <fieldset class="join-fields" hidden>
           <legend>Aparecé ya en el mapa</legend>
-          <p class="field-help">Con estos tres datos aparecés en el mapa apenas ingreses. Después completás el resto de tu ficha y MiDi lo revisa.</p>
+          <p class="field-help">Con estos tres datos aparecés en el mapa apenas ingreses. Tenés 7 días para completar tu ficha y enviarla a revisión. Si no la enviás, se eliminará la ficha básica con sus publicaciones y archivos; tu cuenta se conserva. La espera de revisión de MiDi no cuenta.</p>
           <label for="join-name">Tu nombre o el de tu emprendimiento</label>
           <input id="join-name" name="join_name" type="text" maxlength="70" autocomplete="off">
           <div class="form-row">
@@ -529,6 +531,7 @@
         <button type="button" class="button secondary" id="review-button" data-account="review" hidden>Gestión</button>
         <button type="button" class="button secondary" data-account="logout">Cerrar sesión</button>
       </div>
+      <p id="account-basic-deadline" class="basic-profile-notice" role="status" hidden></p>
       <p id="delete-account-row" class="account-danger" hidden><button type="button" class="text-button danger-link" data-account="delete-account" id="delete-account-button">Eliminar mi cuenta</button></p>
       <p id="account-message" class="inline-feedback" role="status" hidden></p>
     </div>
@@ -547,6 +550,7 @@
       </form>
       <h2 id="editor-title">Mi ficha</h2>
       <div class="editor-status" id="editor-status"></div>
+      <p id="editor-basic-deadline" class="basic-profile-notice" role="status" hidden></p>
       <p id="review-note" class="revision-note" hidden></p>
       <p id="draft-required-help" class="field-help">Los campos marcados como obligatorios se necesitan para enviar la ficha a revisión. Podés guardar un borrador incompleto.</p>
       <div id="owner-stats" class="owner-stats" hidden>

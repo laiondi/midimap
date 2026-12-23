@@ -11,13 +11,14 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="../media.css?v=2.8.1">
+  <link rel="stylesheet" href="../basic-profile.css?v=2.9.48">
   <link rel="stylesheet" href="styles.css?v=2.9.47">
   <link rel="stylesheet" href="../novedades/feed.css?v=2.9.47">
   <script src="../frame-guard.js?v=2.9.25"></script>
   <script defer src="../captcha.js?v=2.9.27"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.9.47"></script>
+  <script type="module" src="app.mjs?v=2.9.48"></script>
   <script defer src="install.js?v=2.8.1"></script>
 </head>
 <body>
@@ -37,7 +38,7 @@
           <p class="small">¿Todavía no tenés una ficha? <a class="map-link" href="../">Creala en el Mapa Creativo</a>.</p><p class="small">Usamos tu correo solo para enviarte el código de ingreso. <a class="map-link" href="../privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
         </div>
       </section>
-      <section id="gate" class="empty" hidden><p class="eyebrow">Tu perfil del mapa</p><h1>Empezá por sumarte al mapa.</h1><p>Para conectar necesitás aparecer en el Mapa Creativo. Alcanza con tu nombre, localidad y rubro. Las cuentas administradoras gestionan la comunidad desde la web.</p><a class="button primary map-link" href="../?sumate">Sumarme al mapa</a><button id="gate-refresh" class="button secondary" type="button">Actualizar mi estado</button><button class="button text logout" type="button">Cerrar sesión</button></section>
+      <section id="gate" class="empty" hidden><p id="gate-basic-deadline" class="basic-profile-notice" role="status" hidden></p><p class="eyebrow">Tu perfil del mapa</p><h1>Empezá por sumarte al mapa.</h1><p>Para conectar necesitás aparecer en el Mapa Creativo. Alcanza con tu nombre, localidad y rubro. Las cuentas administradoras gestionan la comunidad desde la web.</p><a class="button primary map-link" href="../?sumate">Sumarme al mapa</a><button id="gate-refresh" class="button secondary" type="button">Actualizar mi estado</button><button class="button text logout" type="button">Cerrar sesión</button></section>
       <section id="workspace" hidden>
         <div class="page-heading"><div><p id="view-eyebrow" class="eyebrow">Tu comunidad creativa</p><h1 id="view-title">Descubrí tu red.</h1></div><button id="refresh" type="button" class="button compact secondary" aria-label="Actualizar perfiles y conexiones">Actualizar</button></div>
         <section id="discover-view">
@@ -50,7 +51,7 @@
         </section>
         <section id="connections-view" hidden><p class="section-intro">Personas y organizaciones que también quieren conectar con vos.</p><div id="connections" class="connection-list" aria-live="polite"></div></section>
         <section id="news-view" hidden><div id="news-feed"></div></section>
-        <section id="profile-view" hidden><div id="my-profile"></div></section>
+        <section id="profile-view" hidden><p id="basic-deadline" class="basic-profile-notice" role="status" hidden></p><div id="my-profile"></div></section>
       </section>
     </main>
     <nav id="tabs" class="tabs" aria-label="Navegación de Conecta" hidden><button data-view="discover" aria-current="page" type="button"><span aria-hidden="true">✳</span>Descubrir</button><button data-view="news" type="button"><span aria-hidden="true">✦</span>Feed</button><button data-view="connections" type="button"><span aria-hidden="true">◎</span>Conexiones</button><button data-view="profile" type="button"><span aria-hidden="true">◉</span>Mi perfil</button></nav>

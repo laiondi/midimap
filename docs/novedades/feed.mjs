@@ -1,3 +1,4 @@
+import '../basic-profile.js?v=2.9.48';
 // Muro de novedades, compartido por la página Novedades y la pestaña de MiDi Conecta.
 // Uso: const feed = createFeed({ client, root, mapUrl }); feed.refresh();
 // Opciones: ficha (solo las publicaciones de esa ficha), composer (false = sin formulario),
@@ -80,7 +81,8 @@ export function createFeed({ client, root, mapUrl = '../', ficha = null, compose
       box.innerHTML = text ? `<div class="feed-invite">${text}</div>` : '';
       return;
     }
-    box.innerHTML = `<form class="feed-form" data-feed="form">
+    const deadline = globalThis.MidiBasicProfile.notice(state.deadline);
+    box.innerHTML = `${deadline ? `<p class="basic-profile-notice" data-kind="${deadline.kind}">${html(deadline.text)} <a class="feed-link" href="${html(mapUrl)}?ingresar">Completar mi ficha</a></p>` : ''}<form class="feed-form" data-feed="form">
       <div class="feed-form-head">${avatar(me.nombre, me.foto_ruta)}<label class="feed-label" for="feed-text">Contale a la comunidad en qué estás trabajando</label></div>
       <textarea id="feed-text" name="texto" maxlength="500" rows="3" placeholder="Por ejemplo: estamos terminando la identidad de una cervecería de Oberá…" required></textarea>
       <div class="feed-preview" data-feed="preview" hidden></div>
@@ -160,13 +162,14 @@ export function createFeed({ client, root, mapUrl = '../', ficha = null, compose
     state.loading = true; paintList();
     try {
       const before = append ? state.posts.at(-1)?.creada : null;
-      const [{ data: rows, error }, me] = await Promise.all([
+      const [{ data: rows, error }, me, deadline] = await Promise.all([
         client.rpc('muro', { p_antes: before, p_ficha: ficha, p_limite: 20 }),
         append ? Promise.resolve({ data: state.me }) : client.auth.getSession().then(({ data }) => data.session ? client.rpc('mi_muro') : { data: { puede: false, motivo: 'sin_sesion' } }),
+        append ? Promise.resolve({ data: null }) : client.auth.getSession().then(({ data }) => data.session ? client.rpc('plazo_ficha_basica') : { data: null }),
       ]);
       if (current !== epoch) return;
       if (error) throw error;
-      if (!append) { state.me = me.data || { puede: false, motivo: 'sin_sesion' }; paintComposer(); }
+      if (!append) { state.me = me.data || { puede: false, motivo: 'sin_sesion' }; state.deadline = globalThis.MidiBasicProfile.received(deadline.data); paintComposer(); }
       state.posts = append ? [...state.posts, ...(rows || [])] : (rows || []);
       state.more = (rows || []).length === 20;
     } catch (error) {

@@ -4,7 +4,7 @@
 //   initial: datos de la ficha que ya se tienen (se pintan antes de que lleguen los números).
 //   top / actions / bottom: HTML extra (por ejemplo, los botones de match de Conecta).
 import { categories, towns } from '../conecta/labels.mjs?v=2.8.0';
-import { createFeed, videoCard } from './feed.mjs?v=2.9.47';
+import { createFeed, videoCard } from './feed.mjs?v=2.9.48';
 import { videoPlatform } from './video.mjs?v=2.9.47';
 
 const html = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

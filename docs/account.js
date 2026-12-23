@@ -29,6 +29,7 @@ let ownerCv = "";
 let ownerMediaRequest = 0;
 let ownerPublic = false;
 let ownerBasic = false;
+let ownerBasicDeadline = null;
 let pendingJoin = null;
 let reviewQueue = [];
 let reviewSelection = null;
@@ -87,7 +88,16 @@ function feedback(id, message = "", error = false) {
 }
 
 // Versión vigente de privacidad.html. Si la política cambia, subí este número y agregalo en la base.
-const PRIVACY_POLICY_VERSION = "1";
+const PRIVACY_POLICY_VERSION = "2";
+
+async function refreshBasicDeadline() {
+  const user = sessionUser?.id;
+  const data = user && !canManage ? await backend.basicDeadline().catch(() => null) : null;
+  if (user !== sessionUser?.id) return;
+  ownerBasicDeadline = MidiBasicProfile.received(data);
+  MidiBasicProfile.paint(byId("account-basic-deadline"), ownerBasicDeadline);
+  MidiBasicProfile.paint(byId("editor-basic-deadline"), ownerBasicDeadline);
+}
 
 function readableError(error, fallback) {
   const messages = {
@@ -191,6 +201,9 @@ async function refreshSession() {
     byId("owner-gallery-slots").replaceChildren();
     byId("owner-cv-slot").replaceChildren();
     ownerPublic = false; ownerBasic = false;
+    ownerBasicDeadline = null;
+    MidiBasicProfile.paint(byId("account-basic-deadline"), null);
+    MidiBasicProfile.paint(byId("editor-basic-deadline"), null);
     reviewSelection = null;
     reviewQueue = [];
     fillOwnerForm();
@@ -247,6 +260,7 @@ async function showAccess(intent = "account", clearCode = true) {
       if (sessionUser?.id === userId) {
         canManage = Boolean(context.es_administrador);
         paintAccountNav();
+        await refreshBasicDeadline();
       }
     } catch {
       feedback("account-message", "No se pudieron consultar los permisos de la cuenta.", true);
@@ -335,6 +349,7 @@ function editorStatus() {
   byId("draft-withdraw").hidden = !reviewing;
   byId("draft-pause").hidden = !ownerPublic;
   byId("draft-delete").hidden = !ownerDraft?.id;
+  MidiBasicProfile.paint(byId("editor-basic-deadline"), ownerBasicDeadline);
   byId("remove-photo").hidden = !ownerPhoto;
   updateMediaControls();
   const status = byId("editor-status");
@@ -430,6 +445,7 @@ async function showEditor() {
     ownerCv = draft?.cv_ruta || "";
     ownerPublic = visible;
     ownerBasic = visible ? await backend.publicBasic(draft.id).catch(() => false) : false;
+    await refreshBasicDeadline();
     byId("image-moderation-consent").checked = false;
     void refreshImageConsent();
     void loadOwnImageSafety();
@@ -935,6 +951,7 @@ async function chooseReview(id) {
 async function transitionOwner(action, success, refresh = false) {
   await runAction(editorDialog, "editor-message", async () => {
     ownerDraft = await backend[action](ownerDraft);
+    await refreshBasicDeadline();
     if (refresh) {
       ownerPublic = false; ownerBasic = false;
       await refreshDirectory();
@@ -951,6 +968,7 @@ function deleteOwner() {
     ownerDraft = null;
     ownerPhoto = "";
     ownerPublic = false; ownerBasic = false;
+    await refreshBasicDeadline();
     fillOwnerForm();
     await Promise.all([paintOwnerPhoto(), refreshDirectory()]);
     feedback("editor-message", "Tu ficha y sus archivos se eliminaron. Tu cuenta sigue activa.");
@@ -1015,11 +1033,12 @@ async function createPendingBasic() {
   try {
     const result = await backend.createBasic(pending);
     if (!result?.creada) return null;
+    await refreshBasicDeadline();
     await backend.acceptPolicy("privacidad", PRIVACY_POLICY_VERSION).catch(() => {});
     void refreshDirectory();
     for (const id of ["join-name", "join-town", "join-category"]) byId(id).value = "";
     byId("join-consent").checked = false;
-    return { text: `¡Listo! Ya aparecés en el mapa como «${pending.nombre}». Cuando quieras, completá tu ficha en Mi ficha: MiDi la revisa y se suma al mapa.` };
+    return { text: `¡Listo! Ya aparecés en el mapa como «${pending.nombre}». Tenés 7 días para completar tu ficha y enviarla a revisión desde Mi ficha. Si no la enviás, se eliminará la ficha básica; tu cuenta se conserva.` };
   } catch (error) {
     return { text: readableError(error, "No pudimos crear tu ficha básica. Podés completarla desde Mi ficha."), error: true };
   }
@@ -1086,6 +1105,7 @@ async function ensureOwnerDraft(forCv = false) {
   if (sessionUser?.id !== ownerId) return false;
   if (model.acepta_publicar) await backend.acceptPolicy("privacidad", PRIVACY_POLICY_VERSION).catch(() => {});
   ownerDraft = saved;
+  await refreshBasicDeadline();
   ownerGallery = [...(saved.galeria_rutas || [])];
   ownerCv = saved.cv_ruta || "";
   ownerEditorBaseline = ownerEditorSnapshot();
@@ -1120,6 +1140,7 @@ editorForm.addEventListener("submit", (event) => {
     ownerEditorBaseline = ownerEditorSnapshot();
     if (sending) ownerDraft = await backend.submit(ownerDraft);
     if (sessionUser?.id !== ownerId) return;
+    await refreshBasicDeadline();
     await paintOwnerMedia();
     void refreshCommunity();
     feedback("editor-message", sending ? "La ficha se envió a revisión." : "Borrador guardado.");

@@ -14,3 +14,7 @@ verify_jwt = true
 
 [functions.novedades]
 verify_jwt = true
+
+# Servicio a servicio: valida la clave secreta con @supabase/server.
+[functions.limpiar-fichas-basicas]
+verify_jwt = false

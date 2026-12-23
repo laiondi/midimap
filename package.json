@@ -1,0 +1,11 @@
+{
+  "name": "midimap-checks",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/basic-profile-expiry.test.mjs",
+    "test:edge": "deno test --node-modules-dir=none --allow-env tests/basic-profile-cleanup.test.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.16"
+  }
+}

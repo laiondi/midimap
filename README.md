@@ -24,12 +24,12 @@ Directorio público de profesionales del diseño, talleres de producción, alqui
 **Gestión (administradores, con segundo factor obligatorio)**
 - Aprobar o pedir cambios en fichas y oportunidades, editar el manifiesto, administrar la publicidad.
 - Seguridad: imágenes moderadas automáticamente (sin alertas / revisión / bloqueadas), reportes, quitar recomendaciones y suspender cuentas.
-- Ficha básica: al ingresar por primera vez, la persona aparece en el mapa con nombre, localidad y rubro (el nombre pasa una revisión automática). El resto de la ficha lo revisa MiDi. Enlace para sumarse directo: `…/midimap/?sumate` (el del QR).
+- Ficha básica: al ingresar por primera vez, la persona aparece en el mapa con nombre, localidad y rubro (el nombre pasa una revisión automática). Tiene **7 días para completar y enviar la ficha a revisión**; la espera de MiDi está protegida. Si vence sin enviarla, se elimina la ficha y se conserva la cuenta. [Activación y pruebas](ACTUALIZAR-FICHAS-BASICAS.md). Enlace para sumarse directo: `…/midimap/?sumate` (el del QR).
 - Novedades (`docs/novedades/`): muro público donde las fichas del mapa (también las básicas) cuentan en qué están trabajando, con texto e imagen opcional y «me gusta». Texto e imagen pasan revisión automática; hasta 3 publicaciones por día. También es una pestaña de Conecta.
 - Estadísticas anónimas: visitas, fichas más vistas, contactos, lo más buscado y lo buscado que no está en el mapa.
 
 **MiDi Conecta** ([`docs/conecta/`](docs/conecta))
-- App web instalable (PWA). Con una ficha aprobada, la persona activa su participación y desliza perfiles: si el interés es mutuo, hay *match* y se ven los contactos. Permite bloquear y reportar.
+- App web instalable (PWA). Con cualquier ficha del mapa, también la básica mientras conserva su plazo o está en revisión, la persona activa su participación y desliza perfiles: si el interés es mutuo, hay *match* y se ven los contactos. Permite bloquear y reportar.
 
 ---
 
@@ -58,6 +58,8 @@ supabase/
   functions/eliminar-ficha/  Borra una ficha con sus archivos, o la cuenta completa de una persona
   functions/crear-ficha-basica/  Revisa el nombre y publica la ficha básica al ingresar por primera vez
   functions/novedades/       Revisa el texto y publica en el muro de Novedades; borra publicaciones
+  functions/limpiar-fichas-basicas/  Retira archivos de fichas vencidas, con autenticación de servicio
+  schedules/                Activación del Cron de vencimiento y limpieza
   config.toml
 ```
 
@@ -104,6 +106,7 @@ Estos pasos reconstruyen el proyecto completo en un Supabase nuevo.
    npx supabase functions deploy eliminar-ficha --project-ref REFERENCIA
    npx supabase functions deploy crear-ficha-basica --project-ref REFERENCIA
    npx supabase functions deploy novedades --project-ref REFERENCIA
+   npx supabase functions deploy limpiar-fichas-basicas --project-ref REFERENCIA
    ```
 
 4. **Secreto de moderación.** En **Edge Functions → Secrets**, cargá `OPENAI_API_KEY` (ver [Secretos](#secretos-y-claves)). Sin ella las fotos se suben igual, pero quedan *pendientes de análisis* para revisión manual.
@@ -121,6 +124,8 @@ Estos pasos reconstruyen el proyecto completo en un Supabase nuevo.
    Desde **Cuenta → Gestión**, esa persona configura su autenticador (TOTP). Sin segundo factor, la base no permite moderar.
 
 7. **Publicar.** En GitHub, **Settings → Pages → Deploy from a branch**, rama `main`, carpeta **`/docs`**.
+
+8. **Vencimiento de fichas básicas.** Configurá Vault y el Cron como indica [la guía de activación](ACTUALIZAR-FICHAS-BASICAS.md). Este paso retira fichas básicas vencidas y limpia sus archivos automáticamente.
 
 ---
 

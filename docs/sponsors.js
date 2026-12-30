@@ -157,7 +157,6 @@ async function editSponsor(row = null) {
   }
   sponsorForm.elements.activo.checked = Boolean(row?.activo);
   sponsorForm.hidden = false;
-  void refreshImageConsent();
   byId("ad-title").focus({ preventScroll: true });
   await paintSponsorPhoto();
 }
@@ -184,11 +183,11 @@ byId("ad-image").addEventListener("change", (event) => {
     const user = sessionUser?.id, draft = sponsorDraftId;
     const image = await convertirFoto(file, true);
     if (sessionUser?.id !== user || !canManage || sponsorDraftId !== draft) return;
-    const path = await backend.upload(image, "patrocinio", await imagesAuthorized("ad-image-consent"));
+    const path = await backend.upload(image, "patrocinio");
     if (sessionUser?.id !== user || !canManage || sponsorDraftId !== draft) return;
     sponsorPhoto = path;
     await paintSponsorPhoto();
-    feedback("review-message", "Imagen cargada. Si tiene alertas, revisala en Seguridad antes de activar el anuncio.");
+    feedback("review-message", "Imagen cargada y lista para usar. Guardá el anuncio para mostrarlo en el carrusel.");
   }, "No se pudo subir la imagen del anuncio.");
 });
 

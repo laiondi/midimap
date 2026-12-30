@@ -1292,7 +1292,7 @@ async function refreshImageConsent() {
 
 function paintImageConsent() {
   const ok = Boolean(sessionUser?.id) && imageConsent.user === sessionUser?.id && imageConsent.ok;
-  for (const id of ["image-moderation-consent", "ad-image-consent"]) {
+  for (const id of ["image-moderation-consent"]) {
     const label = byId(id)?.closest("label");
     if (label) label.hidden = ok;
   }

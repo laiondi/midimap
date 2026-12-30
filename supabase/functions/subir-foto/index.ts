@@ -199,10 +199,15 @@ function interpretarAnalisis(payload: any) {
   const review = flagged || reasons.length > 0;
   return {estado: blocked ? "bloqueada" : review ? "revision_prioritaria" : "sin_alertas", motivos: reasons, puntajes: scores, modelo: moderationModel};
 }
+// Motivos acotados: no se guardan claves, imágenes ni mensajes completos del proveedor.
+function analisisPendiente(motivo: string, status?: number) {
+  console.warn(JSON.stringify({evento: "moderacion_imagen_pendiente", motivo, ...(status ? {http_status: status} : {})}));
+  return {estado: "pendiente_analisis", motivos: [motivo], puntajes: {}, modelo: null};
+}
 async function analizarImagen(bytes: Uint8Array, png: boolean) {
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!apiKey) return {estado: "pendiente_analisis", motivos: ["servicio_no_configurado"], puntajes: {}, modelo: null};
-  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 12000);
+  const apiKey = Deno.env.get("OPENAI_API_KEY")?.trim();
+  if (!apiKey) return analisisPendiente("servicio_no_configurado");
+  const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 20000);
   try {
     const res = await fetch("https://api.openai.com/v1/moderations", {
       method: "POST", signal: controller.signal,
@@ -211,19 +216,29 @@ async function analizarImagen(bytes: Uint8Array, png: boolean) {
         type: "image_url", image_url: {url: "data:image/jpeg;base64," + Buffer.from(image).toString("base64")},
       }))}),
     });
-    if (!res.ok) { await res.body?.cancel(); throw Error("Servicio no disponible."); }
-    const text = await res.text();
-    if (text.length > 65536) throw Error("Respuesta demasiado grande.");
-    return interpretarAnalisis(JSON.parse(text));
+    if (!res.ok) {
+      let code = "";
+      if (res.status === 429) {
+        try { const body = await readLimited(res as unknown as Request, 4096); code = body ? JSON.parse(new TextDecoder().decode(body))?.error?.code : ""; } catch { /* solo se usa un código conocido */ }
+      } else await res.body?.cancel();
+      const reason = res.status === 401 ? "clave_analisis_invalida" : res.status === 403 ? "analisis_sin_permiso"
+        : res.status === 429 ? (code === "insufficient_quota" ? "cuota_analisis_agotada" : "limite_analisis")
+        : res.status === 400 ? "solicitud_analisis_invalida" : "analisis_no_disponible";
+      return analisisPendiente(reason, res.status);
+    }
+    const body = await readLimited(res as unknown as Request, 65536);
+    if (!body) return analisisPendiente("respuesta_analisis_invalida");
+    try { return interpretarAnalisis(JSON.parse(new TextDecoder().decode(body))); }
+    catch { return analisisPendiente("respuesta_analisis_invalida"); }
   } catch {
-    return {estado: "pendiente_analisis", motivos: ["analisis_no_disponible"], puntajes: {}, modelo: null};
+    return analisisPendiente(controller.signal.aborted ? "analisis_tiempo_agotado" : "analisis_sin_conexion");
   } finally { clearTimeout(timeout); }
 }
 async function hashImagen(bytes: Uint8Array) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes).buffer))).map(x => x.toString(16).padStart(2, "0")).join("");
 }
 
-Deno.serve(async (request) => {
+export async function handleImageRequest(request: Request): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, {status: 204, headers: cors});
   if (request.method !== "POST") return response(405, {error: "Método inválido."});
   const authorization = request.headers.get("Authorization") || "";
@@ -264,6 +279,14 @@ Deno.serve(async (request) => {
       const file = await server.storage.from(reservation.bucket).download(reservation.ruta);
       if (file.error || !file.data || file.data.size > maxBytes) return response(502, {error: "No se pudo recuperar la imagen privada. Actualizá la lista y reintentá más tarde."});
       bytes = new Uint8Array(await file.data.arrayBuffer()); png = reservation.ruta.endsWith(".png");
+      // La recuperación de publicidad también valida y limpia el archivo antes de habilitarlo.
+      if (reservation.bucket === "fotos-patrocinios") {
+        try { bytes = await normalizarImagen(bytes, png); }
+        catch { return response(422, {error: "El archivo de publicidad no es válido. Volvé a subir una imagen JPG o PNG desde Publicidad."}); }
+        const clean = await server.storage.from(reservation.bucket).upload(reservation.ruta, bytes,
+          {contentType: png ? "image/png" : "image/jpeg", upsert: true, cacheControl: "0"});
+        if (clean.error) return response(502, {error: "No se pudo guardar la imagen de publicidad validada."});
+      }
     } else {
       const target = request.headers.get("x-midi-imagen") || "ficha";
       png = target === "patrocinio" && contentType === "image/png";
@@ -289,14 +312,24 @@ Deno.serve(async (request) => {
         return response(502, {error: "No se pudo guardar la imagen privada."});
       }
     }
+    // La decisión se basa en la reserva autorizada de la base, no en una bandera del navegador.
+    // La función SQL vuelve a exigir administrador con segundo factor y bucket de publicidad.
+    if (reservation.bucket === "fotos-patrocinios") {
+      const result = await user.rpc("registrar_publicidad_verificada", {p_id: reservation.id,
+        p_version: reservation.version, p_sha256: await hashImagen(bytes)});
+      if (result.error) return response(result.error.code === "42501" ? 403 : 409,
+        {error: "La imagen quedó privada, pero no se pudo habilitar. Revisá la migración de publicidad y tu segundo factor."});
+      return response(201, {path: reservation.ruta, id: reservation.id, estado: "aprobada", analisis: "no_requerido_gestion"});
+    }
     const analysis = await analizarImagen(bytes, png);
     const result = await server.rpc("registrar_analisis_imagen", {p_id: reservation.id, p_version: reservation.version,
       p_estado: analysis.estado, p_sha256: await hashImagen(bytes), p_modelo: analysis.modelo, p_motivos: analysis.motivos, p_puntajes: analysis.puntajes});
     if (result.error) return response(409, {error: "La imagen quedó privada, pero no se pudo registrar el análisis. Revisá Seguridad antes de reintentar."});
-    if (analysis.estado === "bloqueada") return response(422, {error: "La imagen fue bloqueada por posibles contenidos no permitidos. Podés elegir otra o solicitar revisión desde Mi ficha.", id: reservation.id, estado: analysis.estado});
-    return response(analysis.estado === "sin_alertas" ? 201 : 202, {path: reservation.ruta, id: reservation.id, estado: analysis.estado});
+    if (analysis.estado === "bloqueada") return response(422, {error: "La imagen fue bloqueada por posibles contenidos no permitidos. Podés elegir otra o solicitar revisión desde Mi ficha.", id: reservation.id, estado: analysis.estado, motivos: analysis.motivos});
+    return response(analysis.estado === "sin_alertas" ? 201 : 202, {path: reservation.ruta, id: reservation.id, estado: analysis.estado, motivos: analysis.motivos});
   } catch {
     return response(500, {error: "No se pudo completar la revisión. La imagen no se publicará sin los controles requeridos."});
   }
-});
+}
 
+Deno.serve(handleImageRequest);

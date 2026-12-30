@@ -144,9 +144,9 @@ function backendSupabase() {
   }
 
   async function upload(blob, target = "ficha", consent = false) {
-    if (!consent) throw Error("Aceptá el análisis de imágenes antes de subir archivos.");
+    if (target !== "patrocinio" && !consent) throw Error("Aceptá el análisis de imágenes antes de subir archivos.");
     const { data, error } = await client.functions.invoke("subir-foto", {
-      body: blob, headers: { "Content-Type": blob.type, "x-midi-imagen": target, "x-midi-consentimiento": "imagenes-2026-12-01" },
+      body: blob, headers: { "Content-Type": blob.type, "x-midi-imagen": target, ...(target === "patrocinio" ? {} : { "x-midi-consentimiento": "imagenes-2026-12-01" }) },
     });
     if (error) {
       const payload = await error.context?.json?.().catch(() => null);
@@ -806,14 +806,14 @@ function backendDemo() {
     }),
     photoUrl: async (path) => path || "",
     upload: async (blob, target, consent=false) => new Promise((resolve, reject) => {
-      if(!consent)return reject(Error("Aceptá el análisis de imágenes antes de subir archivos."));
+      if(target!=="patrocinio"&&!consent)return reject(Error("Aceptá el análisis de imágenes antes de subir archivos."));
       if (target === "patrocinio") moderation();
       else requireOwner();
       const reader = new FileReader();
       const user=current().id;
       reader.onload = () => {
         if(current()?.id!==user)return reject(Error("La sesión cambió. Volvé a cargar la imagen."));
-        const s=read(),id=crypto.randomUUID();s.safetyImages[id]={id,titular:user,ficha:s.drafts[user]?.id||null,bucket:target==="patrocinio"?"fotos-patrocinios":"fotos-fichas",ruta:reader.result,estado:"sin_alertas",version:1,motivos:[],origen:"nueva",modelo:"simulado",creada:new Date().toISOString(),actualizada:new Date().toISOString()};
+        const s=read(),id=crypto.randomUUID();s.safetyImages[id]={id,titular:user,ficha:s.drafts[user]?.id||null,bucket:target==="patrocinio"?"fotos-patrocinios":"fotos-fichas",ruta:reader.result,estado:target==="patrocinio"?"aprobada":"sin_alertas",version:1,motivos:[],origen:"nueva",modelo:target==="patrocinio"?null:"simulado",creada:new Date().toISOString(),actualizada:new Date().toISOString()};
         write(s);resolve(reader.result);
       };
       reader.onerror = () => reject(Error("No se pudo leer la foto."));

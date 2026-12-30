@@ -1,6 +1,8 @@
 # Mapa Creativo de Misiones · MiDi
 
-Directorio público de profesionales del diseño, talleres de producción, alquiler de equipos y espacios creativos de Misiones, impulsado por **MiDi · Misiones Diseña**. Incluye **MiDi Conecta**, una app instalable para encontrar con quién trabajar.
+Directorio público de profesionales del diseño, talleres de producción, alquiler de equipos y espacios creativos de Misiones, impulsado por **MiDi · Misiones Diseña**. Incluye **Red Conecta**, una red de publicaciones y perfiles que se puede instalar como PWA.
+
+**Actualización 2.10.0:** [cómo publicar Red Conecta sobre la instalación existente](ACTUALIZAR-RED-CONECTA.md).
 
 - **Web publicada:** GitHub Pages, desde la carpeta [`docs/`](docs) de la rama `main`.
 - **Datos, cuentas y archivos:** [Supabase](https://supabase.com) (base PostgreSQL, ingreso por código, almacenamiento privado y funciones del servidor).
@@ -10,26 +12,31 @@ Directorio público de profesionales del diseño, talleres de producción, alqui
 ## Qué incluye
 
 **Mapa y directorio (público)**
-- Intro con un globo terráqueo que gira y viaja hasta Misiones (se puede saltar; no aparece si la persona pidió reducir el movimiento).
 - Mapa de la provincia con los puntos de cada ficha, filtros por rubro, localidad y herramienta, y un directorio en lista.
 - **Buscador** que entiende sinónimos del rubro, plurales y errores de tipeo, y ordena por relevancia.
 - Fichas con foto, galería, CV (profesionales), contactos y **recomendaciones** de otras fichas del mapa.
-- Guardados, manifiesto y carrusel de publicidad.
+- Guardados y carrusel de publicidad. Créditos cartográficos en un control compacto.
 
 **Cuentas (ingreso con código por correo)**
-- Cada cuenta tiene una ficha. Se crea como borrador y se envía a revisión; se publica cuando Gestión la aprueba.
-- Con ficha aprobada se puede recomendar otras fichas, publicar **oportunidades** (empleo, proyectos, prácticas, colaboraciones) y postularse.
+- Cada cuenta de la comunidad tiene una ficha. Al registrarse, se publica una ficha básica con nombre, localidad y rubro; tiene 7 días para completarse y enviarse a revisión. En ese momento ya existe su perfil en Red Conecta, sin otro registro ni activación. La espera de revisión está protegida.
+- Con ficha aprobada se puede recomendar otras fichas, publicar **ofertas laborales** (empleo, proyectos, prácticas, colaboraciones) y postularse.
 - Reportar fichas con contenido inadecuado (hasta 5 por día).
 
 **Gestión (administradores, con segundo factor obligatorio)**
-- Aprobar o pedir cambios en fichas y oportunidades, editar el manifiesto, administrar la publicidad.
+- Aprobar o pedir cambios en fichas y ofertas laborales, administrar la publicidad y moderar Red Conecta.
 - Seguridad: imágenes moderadas automáticamente (sin alertas / revisión / bloqueadas), reportes, quitar recomendaciones y suspender cuentas.
 - Ficha básica: al ingresar por primera vez, la persona aparece en el mapa con nombre, localidad y rubro (el nombre pasa una revisión automática). Tiene **7 días para completar y enviar la ficha a revisión**; la espera de MiDi está protegida. Si vence sin enviarla, se elimina la ficha y se conserva la cuenta. [Activación y pruebas](ACTUALIZAR-FICHAS-BASICAS.md). Enlace para sumarse directo: `…/midimap/?sumate` (el del QR).
-- Novedades (`docs/novedades/`): muro público donde las fichas del mapa (también las básicas) cuentan en qué están trabajando, con texto e imagen opcional y «me gusta». Texto e imagen pasan revisión automática; hasta 3 publicaciones por día. También es una pestaña de Conecta.
 - Estadísticas anónimas: visitas, fichas más vistas, contactos, lo más buscado y lo buscado que no está en el mapa.
 
-**MiDi Conecta** ([`docs/conecta/`](docs/conecta))
-- App web instalable (PWA). Con cualquier ficha del mapa, también la básica mientras conserva su plazo o está en revisión, la persona activa su participación y desliza perfiles: si el interés es mutuo, hay *match* y se ven los contactos. Permite bloquear y reportar.
+**Red Conecta** ([`docs/conecta/`](docs/conecta))
+- Inicio con foto, nombre, rubro, localidad y correo público de la ficha; cuadro para publicar texto, foto o enlace de video de YouTube, Vimeo o Instagram.
+- Feed de Comunidad y Siguiendo; «me gusta», reportes y eliminación de publicaciones propias. Conserva las publicaciones anteriores.
+- Mi perfil y perfil público con cuadrícula de publicaciones, cantidad de seguidores y botón Seguir en perfiles ajenos.
+- Campanita con avisos privados de nuevos seguidores, contador de pendientes y acceso a sus perfiles.
+- Comparte la sesión del mapa (`midi.auth.v2`): no vuelve a pedir correo ni código si la sesión sigue vigente en el mismo navegador. No se activa una participación aparte.
+- El perfil proviene de la ficha: no hay otra copia para mantener. Si la ficha básica vence, se retiran también el perfil, sus publicaciones y seguimientos; los archivos se limpian con el worker existente. La cuenta de acceso se conserva.
+- Se retira el slider. Los antiguos matches no se convierten en seguimientos; permanecen archivados sin exposición pública.
+- `docs/novedades/` redirige a Red Conecta conservando enlaces a perfiles.
 
 ---
 
@@ -41,16 +48,15 @@ docs/                     La web (HTML, CSS y JavaScript, sin compilación)
   config.js               Conexión con Supabase (URL y clave publicable)
   app.js                  Mapa, directorio, filtros y fichas
   search.js               Buscador: diccionario de sinónimos y relevancia
-  globe-intro.js          Intro del globo (MapLibre en proyección de globo)
   backend.js              Comunicación con Supabase y modo demostración
   account.js, profile-*   Cuenta, editor de ficha, fotos, galería y CV
   ratings.js              Recomendaciones entre fichas
-  opportunities.js        Oportunidades, postulaciones y botón de Conecta
-  security.js, notifications.js, sponsors.js, manifesto.js
+  opportunities.js        Oferta laboral y postulaciones
+  security.js, notifications.js, sponsors.js
   frame-guard.js          Impide que otra web muestre el mapa incrustado
   map-experience.css      Estilos principales (styles.css, media.css y security.css completan)
   data.js, assets/        Rubros, localidades, perfiles de ejemplo, logos, fuentes y librerías
-  conecta/                MiDi Conecta (PWA)
+  conecta/                Red Conecta (PWA): inicio, perfiles, publicaciones y seguimiento
 supabase/
   migrations/             Estructura de la base, en orden de fecha
   functions/subir-foto/   Recibe, limpia y modera imágenes (fichas y publicidad)
@@ -63,7 +69,7 @@ supabase/
   config.toml
 ```
 
-**Librerías incluidas** (en `docs/assets/vendor/`, sin servicios externos): Leaflet (mapa), MapLibre GL 5 (mapa base vectorial y globo) y supabase-js. El mapa base usa los datos abiertos de OpenFreeMap / OpenStreetMap.
+**Librerías incluidas** (en `docs/assets/vendor/`, sin servicios externos): Leaflet (mapa), MapLibre GL 5 (mapa base vectorial) y supabase-js. El mapa base usa los datos abiertos de OpenFreeMap / OpenStreetMap.
 
 ---
 

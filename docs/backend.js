@@ -194,8 +194,6 @@ function backendSupabase() {
     user: getUser,
     logout: async () => dato(await client.auth.signOut({ scope: "local" })),
     context: () => rpc("contexto_de_cuenta"),
-    manifesto: async () => dato(await client.from("manifiesto").select("id,version,titulo,bajada,contenido,cierre,actualizado").eq("id", true).single()),
-    saveManifesto: (version, model) => mutate("guardar_manifiesto", { p_version: version, p_datos: model }),
     notifications: async () => (await Promise.all([
       allRows(() => client.rpc("notificaciones_de_gestion")),
       allRows(() => client.rpc("notificaciones_oportunidades")),
@@ -365,7 +363,6 @@ function backendDemo() {
       drafts: data?.drafts || {}, published: data?.published || {},
       examples: data?.examples || structuredClone(sampleDrafts), recommendations: data?.recommendations || [],
       sponsors: data?.sponsors || Object.fromEntries(sampleAds.map((row) => [row.id, { ...row }])),
-      manifesto: data?.manifesto || structuredClone(initialManifesto),
       notificationReads: data?.notificationReads || {},
       safetyImages: data?.safetyImages || {}, contentReports: data?.contentReports || {}, restrictions: data?.restrictions || {},
       opportunities: data?.opportunities || {}, applications: data?.applications || {},
@@ -551,16 +548,6 @@ function backendDemo() {
       localStorage.removeItem(sessionKey);
     },
     context: async () => ({ es_administrador: session === "admin", puede_moderar: session === "admin" }),
-    manifesto: async () => read().manifesto,
-    saveManifesto: async (version, model) => {
-      moderation();
-      const storage = read();
-      if (storage.manifesto.version !== version) throw Error("El manifiesto cambió. Recargalo antes de volver a guardar.");
-      const row = { ...model, id: true, version: version + 1, actualizado: new Date().toISOString() };
-      storage.manifesto = row;
-      write(storage);
-      return row;
-    },
     notifications: async () => { moderation(); return [...notificationRows(read()), ...demoOpportunityNotifications(), ...demoSafetyNotifications()]; },
     ownerImages: async () => { const user=requireOwner();return Object.values(read().safetyImages).filter(r=>r.titular===user.id&&r.bucket==="fotos-fichas").reverse(); },
     appealImage: async (row,note) => {
@@ -669,10 +656,10 @@ function backendDemo() {
       const weeks = Math.ceil(days / 7) + 1;
       const semanas = Array.from({ length: weeks }, (_, i) => {
         const d = new Date(); d.setDate(d.getDate() - 7 * (weeks - 1 - i));
-        return { semana: d.toISOString().slice(0, 10), decisiones: 20 + i * 6, conexiones: i % 3 + 1, publicaciones: 2 + (i * 3) % 7, megusta: 5 + i * 4, visitas_feed: 30 + i * 11 };
+        return { semana: d.toISOString().slice(0, 10), seguimientos: 2 + i * 2, publicaciones: 2 + (i * 3) % 7, megusta: 5 + i * 4, visitas_feed: 30 + i * 11 };
       });
       return { dias: days, semanas,
-        conecta: { activos: 14, decisiones: 186, interes: 71, conexiones: 9, reportes: 1, bloqueos: 2 },
+        red: { perfiles: 14, seguimientos: 32, nuevos: 9, reportes: 1, bloqueos: 2 },
         feed: { publicaciones: 23, autores: 11, con_imagen: 15, megusta: 64, visitas: 410, clics_ficha: 38, reportes: 1, borradas: 1,
           destacadas: [{ nombre: "Estudio de ejemplo", texto: "Terminamos la identidad de una cervecería de Oberá.", megusta: 12 }, { nombre: "Taller de ejemplo", texto: "Nueva máquina de corte láser en el taller.", megusta: 8 }] } };
     },

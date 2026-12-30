@@ -3,66 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#181146">
-  <meta name="description" content="Conectá con personas y organizaciones del ecosistema creativo de Misiones. Usá tu perfil del Mapa Creativo MiDi.">
+  <meta name="theme-color" content="#565fa6">
+  <meta name="description" content="Red Conecta: compartí proyectos y seguí a la comunidad creativa de Misiones con tu perfil del Mapa Creativo MiDi.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; font-src 'self'; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self'; manifest-src 'self'">
-  <title>MiDi Conecta</title>
+  <title>Red Conecta · MiDi</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="../media.css?v=2.8.1">
+  <link rel="preload" href="../assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../basic-profile.css?v=2.9.48">
-  <link rel="stylesheet" href="styles.css?v=2.9.47">
-  <link rel="stylesheet" href="../novedades/feed.css?v=2.9.47">
+  <link rel="stylesheet" href="styles.css?v=2.10.0">
   <script src="../frame-guard.js?v=2.9.25"></script>
   <script defer src="../captcha.js?v=2.9.27"></script>
   <script defer src="../assets/vendor/supabase/supabase.js?v=2.8.1"></script>
   <script defer src="../config.js?v=2.9.2"></script>
-  <script type="module" src="app.mjs?v=2.9.48"></script>
-  <script defer src="install.js?v=2.8.1"></script>
+  <script type="module" src="app.mjs?v=2.10.0"></script>
+  <script defer src="install.js?v=2.10.0"></script>
 </head>
 <body>
   <a class="skip" href="#content">Ir al contenido</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="./" aria-label="Red Conecta, inicio"><img src="icons/icon-192.png" width="44" height="44" alt="MiDi"><span>Red <b>Conecta</b><small>La comunidad creativa de Misiones</small></span></a>
+    <div class="topbar-actions"><a class="map-shortcut" href="../" aria-label="Volver al mapa"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15"/></svg><span>Volver al mapa</span></a><button id="red-notifications-button" class="icon-button notifications-button" type="button" aria-label="Notificaciones" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span id="red-notifications-count" class="notifications-count" aria-hidden="true" hidden></span></button><button id="account" class="button secondary" type="button">Ingresar</button></div>
+  </div></header>
   <div class="app-shell">
-    <header class="topbar"><a class="brand" href="./" aria-label="MiDi Conecta, inicio"><span>MiDi</span><b>Conecta<span class="brand-dot">.</span></b></a><button id="install" type="button" class="button compact secondary">Agregar a inicio</button></header>
-    <div id="offline" class="notice" role="status" hidden>Estás sin conexión. Conecta necesita internet para cargar perfiles y guardar tus decisiones.</div>
-    <div id="message" class="notice error" role="alert" hidden></div>
+    <aside class="side-panel">
+      <p class="eyebrow">Tu espacio creativo</p>
+      <nav id="tabs" class="tabs" aria-label="Navegación de Red Conecta">
+        <button data-view="home" aria-current="page" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H5V10M9 20v-7h6v7"/></svg><span>Inicio</span></button>
+        <button data-view="profile" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2"/></svg><span>Mi perfil</span></button>
+      </nav>
+      <div class="side-note"><svg class="side-spark" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v28M2 16h28M6 6l20 20M6 26 26 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><h2>Lo que creás<br>nos conecta.</h2><p>Proyectos, procesos e ideas de la comunidad de MiDi.</p></div>
+      <button id="install" type="button" class="button secondary">Agregar a inicio</button>
+      <a class="side-map" href="../">Explorar el Mapa Creativo <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+      <footer class="app-footer"><img src="../assets/midi-logo.webp" width="125" height="55" alt="Misiones Diseña"><a href="../privacidad.html">Privacidad</a></footer>
+    </aside>
     <main id="content" tabindex="-1">
+      <div id="offline" class="notice" role="status" hidden>Estás sin conexión. Volvé a conectarte para consultar publicaciones y guardar tus acciones.</div>
+      <div id="message" class="notice" role="status" hidden></div>
       <section id="loading" class="empty" aria-live="polite"><div class="loader"></div><p>Preparando tu comunidad…</p></section>
-      <section id="setup" class="empty" hidden><p class="eyebrow">Nos estamos preparando</p><h1>Tu comunidad, más cerca.</h1><p>MiDi está preparando Conecta. Mientras tanto, podés explorar el Mapa Creativo.</p><a class="button primary map-link" href="../">Abrir el mapa</a></section>
-      <section id="login" hidden>
-        <div class="intro"><p class="eyebrow">La red que conecta tu talento</p><h1>Encontrá tu próxima conexión<span>.</span></h1><p>Personas, estudios y talleres que también buscan crear en compañía.</p><div class="intro-orbit" aria-hidden="true"><span>Diseño</span><span>Producción</span><span>Ideas</span><b>+</b></div></div>
-        <div class="panel"><h2>Entrá con tu cuenta del mapa</h2><p class="muted">Tu ficha del mapa ya es tu perfil de Conecta.</p>
-          <form id="email-form"><label for="email">Correo de ingreso</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="Tu correo" required><div id="conecta-captcha" class="captcha-slot"></div><button class="button primary" type="submit">Recibir código</button></form>
-          <form id="code-form" hidden><p id="code-destination" class="muted"></p><label for="code">Código del correo</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required><button class="button primary" type="submit">Ingresar a Conecta</button><button id="change-email" type="button" class="button text">Cambiar correo o pedir otro código</button></form>
-          <p class="small">¿Todavía no tenés una ficha? <a class="map-link" href="../">Creala en el Mapa Creativo</a>.</p><p class="small">Usamos tu correo solo para enviarte el código de ingreso. <a class="map-link" href="../privacidad.html" target="_blank" rel="noopener">Política de privacidad</a>.</p>
-        </div>
-      </section>
-      <section id="gate" class="empty" hidden><p id="gate-basic-deadline" class="basic-profile-notice" role="status" hidden></p><p class="eyebrow">Tu perfil del mapa</p><h1>Empezá por sumarte al mapa.</h1><p>Para conectar necesitás aparecer en el Mapa Creativo. Alcanza con tu nombre, localidad y rubro. Las cuentas administradoras gestionan la comunidad desde la web.</p><a class="button primary map-link" href="../?sumate">Sumarme al mapa</a><button id="gate-refresh" class="button secondary" type="button">Actualizar mi estado</button><button class="button text logout" type="button">Cerrar sesión</button></section>
-      <section id="workspace" hidden>
-        <div class="page-heading"><div><p id="view-eyebrow" class="eyebrow">Tu comunidad creativa</p><h1 id="view-title">Descubrí tu red.</h1></div><button id="refresh" type="button" class="button compact secondary" aria-label="Actualizar perfiles y conexiones">Actualizar</button></div>
-        <section id="discover-view">
-          <div class="discover-controls"><button class="button compact secondary" type="button" data-open-filters>Filtros</button><button class="button compact secondary" type="button" data-action="reload">Actualizar</button></div>
-          <div id="participation" class="panel" hidden><div class="feature-symbol" aria-hidden="true">✳</div><h2>Tu próxima conexión empieza acá.</h2><p>Activá tu participación para mostrar tu perfil a otras personas de la comunidad.</p><p class="muted">Cuando ambos marquen interés, aparecerá la conexión. Podés pausar tu participación cuando quieras.</p><button id="activate" class="button primary" type="button">Activar mi perfil en Conecta</button></div>
-          <div id="discovery" hidden>
-
-            <div id="cards" aria-live="polite"></div>
-          </div>
-        </section>
-        <section id="connections-view" hidden><p class="section-intro">Personas y organizaciones que también quieren conectar con vos.</p><div id="connections" class="connection-list" aria-live="polite"></div></section>
-        <section id="news-view" hidden><div id="news-feed"></div></section>
-        <section id="profile-view" hidden><p id="basic-deadline" class="basic-profile-notice" role="status" hidden></p><div id="my-profile"></div></section>
-      </section>
+      <section id="setup" class="empty" hidden><h1>Red Conecta estará disponible pronto.</h1><p>Mientras tanto, explorá el Mapa Creativo de Misiones.</p><a class="button primary" href="../">Abrir el mapa</a></section>
+      <div id="workspace" hidden>
+        <div class="page-heading"><div><p class="eyebrow" id="view-eyebrow">Una comunidad, muchas ideas</p><h1 id="view-title">Inicio</h1></div><button id="refresh" class="icon-button" type="button" aria-label="Actualizar publicaciones"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M19 12a7 7 0 0 0-12-5M5 12a7 7 0 0 0 12 5"/></svg></button></div>
+        <section id="home-view" aria-label="Inicio de la comunidad"><div id="community-feed"></div></section>
+        <section id="profile-view" aria-label="Perfil de Red Conecta" hidden><button id="back-home" class="feed-link profile-back" type="button">← Volver al inicio</button><p id="basic-deadline" class="basic-profile-notice" role="status" hidden></p><div id="social-profile"></div></section>
+      </div>
     </main>
-    <nav id="tabs" class="tabs" aria-label="Navegación de Conecta" hidden><button data-view="discover" aria-current="page" type="button"><span aria-hidden="true">✳</span>Descubrir</button><button data-view="news" type="button"><span aria-hidden="true">✦</span>Feed</button><button data-view="connections" type="button"><span aria-hidden="true">◎</span>Conexiones</button><button data-view="profile" type="button"><span aria-hidden="true">◉</span>Mi perfil</button></nav>
-    <footer class="app-footer"><a class="map-link" href="../">Mapa Creativo de Misiones</a><span>Impulsado por MiDi</span></footer>
   </div>
-  <dialog id="filters-dialog" aria-labelledby="filters-title"><div class="dialog-body"><button class="close" type="button" data-close="filters-dialog" aria-label="Cerrar filtros">×</button><h2 id="filters-title">Encontrá tu próxima conexión</h2>            <form id="filters" class="filters"><details><summary>Filtrar perfiles <span id="filter-count"></span></summary><div class="filter-fields"><label for="filter-type">Tipo de perfil</label><select id="filter-type"><option value="">Todos los perfiles</option><option value="profesional">Profesionales</option><option value="estudio">Estudios</option><option value="empresa">Empresas</option><option value="taller">Talleres</option><option value="espacio">Espacios</option></select><label for="filter-category">Rubro</label><select id="filter-category"><option value="">Todos los rubros</option></select><label for="filter-town">Localidad</label><select id="filter-town"><option value="">Todas las localidades</option></select><div class="actions"><button class="button primary" type="submit">Aplicar filtros</button><button id="clear-filters" class="button secondary" type="button">Limpiar</button></div></div></details></form></div></dialog>
-  <dialog id="account-settings-dialog" aria-labelledby="account-settings-title"><div class="dialog-body"><button class="close" type="button" data-close="account-settings-dialog" aria-label="Cerrar opciones de cuenta">×</button><h2 id="account-settings-title">Mi cuenta</h2><div class="panel account-panel"><a class="button secondary map-link" href="../">Editar mi ficha en el mapa</a><button id="toggle-participation" class="button secondary" type="button">Pausar participación</button><button class="button text logout" type="button">Cerrar sesión</button><p id="session-email" class="small muted"></p></div><button id="settings-install" class="button secondary" type="button">Agregar Conecta a inicio</button></div></dialog>
-  <dialog id="profile-details-dialog" aria-label="Ficha completa del perfil"><button class="close profile-detail-close" type="button" data-close="profile-details-dialog" aria-label="Cerrar ficha completa">×</button><div id="profile-detail-body"></div></dialog>
-  <dialog id="install-dialog" aria-labelledby="install-title"><div class="dialog-body"><button class="close" type="button" data-close="install-dialog" aria-label="Cerrar instrucciones">×</button><p class="eyebrow">Conecta, siempre a mano</p><h2 id="install-title">Agregala a tu pantalla de inicio.</h2><div id="install-steps"></div><p class="small muted">Podés usar Conecta desde el navegador sin agregarla. Necesita conexión para consultar perfiles y guardar tus acciones.</p><button class="button primary" type="button" data-close="install-dialog">Entendido</button></div></dialog>
-  <dialog id="match-dialog" aria-labelledby="match-title"><div class="dialog-body match"><button class="close" type="button" data-close="match-dialog" aria-label="Cerrar conexión">×</button><div class="match-pair" id="match-pair" aria-hidden="true"></div><p class="eyebrow">El interés es mutuo</p><h2 id="match-title">Hay una conexión.</h2><p id="match-description"></p><button id="show-connections" class="button primary" type="button">Ver conexiones</button><button class="button secondary" type="button" data-close="match-dialog">Seguir descubriendo</button></div></dialog>
-  <dialog id="report-dialog" aria-labelledby="report-title"><div class="dialog-body"><button class="close" type="button" data-close="report-dialog" aria-label="Cerrar reporte">×</button><h2 id="report-title">Cuidemos la comunidad.</h2><p id="report-name"></p><form id="report-form"><label for="reason">¿Qué ocurrió?</label><textarea id="reason" name="reason" minlength="5" maxlength="1000" rows="4" required></textarea><p class="small muted">MiDi revisará el reporte. El perfil también quedará bloqueado para vos.</p><button class="button primary" type="submit">Reportar y bloquear</button></form><button id="block-only" class="button secondary" type="button">Solo bloquear este perfil</button><p id="report-error" class="notice error" role="alert" hidden></p></div></dialog>
-  <noscript>Para usar Conecta, activá JavaScript en tu navegador.</noscript>
+  <dialog id="notifications-dialog" aria-labelledby="notifications-title"><div class="dialog-body"><button class="close" type="button" data-close="notifications-dialog" aria-label="Cerrar notificaciones">×</button><p class="eyebrow">Tu comunidad</p><h2 id="notifications-title">Notificaciones</h2><p id="notifications-status" class="small" role="status" hidden></p><div id="notifications-list" class="notifications-list"></div><button id="notifications-refresh" class="button secondary" type="button">Actualizar</button></div></dialog>
+  <dialog id="login-dialog" aria-labelledby="login-title"><div class="dialog-body"><button class="close" type="button" data-close="login-dialog" aria-label="Cerrar ingreso">×</button><p class="eyebrow">Tu misma cuenta del mapa</p><h2 id="login-title">Ingresá a Red Conecta</h2><p>Tu ficha del Mapa Creativo ya es tu perfil. No tenés que volver a cargar tus datos.</p>
+    <form id="email-form"><label for="email">Correo de ingreso</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required><div id="conecta-captcha" class="captcha-slot"></div><button class="button primary" type="submit">Recibir código</button></form>
+    <form id="code-form" hidden><p id="code-destination" class="muted"></p><label for="code">Código del correo</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" minlength="6" maxlength="10" required><button class="button primary" type="submit">Ingresar</button><button id="change-email" type="button" class="feed-link">Cambiar correo o pedir otro código</button></form>
+    <p id="login-error" class="notice error" role="alert" hidden></p><p class="small">¿Todavía no tenés una ficha? <a href="../?sumate">Sumate al Mapa Creativo</a>.</p><p class="small"><a href="../privacidad.html">Política de privacidad</a></p>
+  </div></dialog>
+  <dialog id="account-settings-dialog" aria-labelledby="account-title"><div class="dialog-body"><button class="close" type="button" data-close="account-settings-dialog" aria-label="Cerrar cuenta">×</button><h2 id="account-title">Mi cuenta</h2><p id="session-email" class="muted"></p><div class="account-options"><a class="button secondary" href="../?mificha" id="edit-map-profile">Editar mi ficha en el mapa</a><a class="button secondary" href="../" id="manage-map" hidden>Abrir Gestión</a><button id="settings-install" class="button secondary" type="button">Agregar Red Conecta a inicio</button><button id="logout" class="button text" type="button">Cerrar sesión</button></div></div></dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title"><div class="dialog-body"><button class="close" type="button" data-close="install-dialog" aria-label="Cerrar instrucciones">×</button><p class="eyebrow">Siempre a mano</p><h2 id="install-title">Agregá Red Conecta a tu inicio</h2><div id="install-steps"></div><p class="small muted">También podés usarla desde el navegador. Necesita conexión a internet.</p><button class="button primary" type="button" data-close="install-dialog">Entendido</button></div></dialog>
+  <dialog id="report-dialog" aria-labelledby="report-title"><div class="dialog-body"><button class="close" type="button" data-close="report-dialog" aria-label="Cerrar reporte">×</button><h2 id="report-title">Cuidemos la comunidad</h2><p id="report-name"></p><form id="report-form"><label for="reason">¿Qué ocurrió?</label><textarea id="reason" name="reason" minlength="5" maxlength="1000" rows="4" required></textarea><p class="small muted">MiDi revisará el reporte. El perfil también quedará bloqueado para vos.</p><button class="button primary" type="submit">Reportar y bloquear</button></form><button id="block-only" class="button secondary" type="button">Solo bloquear</button><p id="report-error" class="notice error" role="alert" hidden></p></div></dialog>
+  <noscript>Para usar Red Conecta, activá JavaScript en tu navegador.</noscript>
 </body>
 </html>

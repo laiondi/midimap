@@ -2,7 +2,7 @@
   "name": "midimap-checks",
   "private": true,
   "scripts": {
-    "test": "node --test tests/basic-profile-expiry.test.mjs",
+    "test": "node --test tests/*.test.mjs",
     "test:edge": "deno test --node-modules-dir=none --allow-env tests/basic-profile-cleanup.test.ts"
   },
   "devDependencies": {

@@ -169,7 +169,7 @@ function paintAccountNav() {
   account.setAttribute("aria-label", label);
   join.querySelector("span").textContent = sessionUser ? "Mi ficha" : "Sumá tu perfil";
   join.querySelector("use").setAttribute("href", sessionUser ? "#i-user" : "#i-plus");
-  join.hidden = canManage;
+  join.hidden = canManage || Boolean(sessionUser);
   byId("account-profile-button").hidden = canManage;
   for (const button of selectAll('.header-nav [data-section]:not([data-section="management"])')) button.hidden = canManage;
   byId("management-nav").hidden = !canManage;
@@ -177,9 +177,6 @@ function paintAccountNav() {
   byId("review-button").hidden = !canManage;
   // En Gestión no se muestran Conecta, la publicidad ni el pie de página.
   document.documentElement.classList.toggle("is-gestion", canManage);
-  // Gestión no ve la intro del planeta: si está en pantalla se saltea, y en las próximas visitas no aparece.
-  try { if (canManage) localStorage.setItem("midi.gestion", "1"); else if (sessionUser) localStorage.removeItem("midi.gestion"); } catch { /* sin almacenamiento */ }
-  if (canManage) document.querySelector(".globe-intro-skip")?.click();
 }
 
 async function refreshSession() {
@@ -212,7 +209,6 @@ async function refreshSession() {
     byId("review-contents").replaceChildren();
     byId("sponsor-list").replaceChildren();
     clearSponsorEditor();
-    clearManifestoEditor();
     clearCommunity();
     configureNotifications(false);
     adminView = "resumen";
@@ -248,7 +244,7 @@ async function showAccess(intent = "account", clearCode = true) {
   byId("send-code-form").hidden = !backend || demo || Boolean(sessionUser) || Boolean(accessCodeEmail);
   byId("verify-code-form").hidden = !accessCodeEmail || Boolean(sessionUser) || demo;
   if (!byId("send-code-form").hidden && window.MidiCaptcha) void MidiCaptcha.render(byId("login-captcha"));
-  const titles = { opportunities: "Ingresá a Oportunidades", profile: "Sumá tu perfil", recommend: "Ingresá para recomendar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
+  const titles = { opportunities: "Ingresá a Oferta laboral", profile: "Sumá tu perfil", recommend: "Ingresá para recomendar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
   byId("account-title").textContent = sessionUser ? "Tu cuenta" : titles[intent];
   if (!backend) {
     byId("account-help").textContent = "La conexión con Supabase todavía requiere configuración.";
@@ -672,7 +668,7 @@ function paintDashboardCounts() {
   const alerts = [];
   if (images) alerts.push(["image", `${images} ${images === 1 ? "imagen para revisar" : "imágenes para revisar"}`, "El análisis automático no pudo decidir.", "alert"]);
   if (reports) alerts.push(["flag", `${reports} ${reports === 1 ? "reporte de contenido" : "reportes de contenido"}`, "Revisalos en Seguridad.", "warn"]);
-  if (opportunities) alerts.push(["briefcase", `${opportunities} ${opportunities === 1 ? "oportunidad para aprobar" : "oportunidades para aprobar"}`, "Están en Oportunidades.", "info"]);
+  if (opportunities) alerts.push(["briefcase", `${opportunities} ${opportunities === 1 ? "oferta para aprobar" : "ofertas para aprobar"}`, "Están en Oferta laboral.", "info"]);
   const icons = {
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
@@ -784,16 +780,16 @@ async function loadStats() {
       '<section class="stats-block"><h3>Lo más buscado</h3>' + list(data.busquedas, [["Búsqueda", "termino"], ["Veces", "cantidad", true]], "Todavía no hay búsquedas en este período.") + "</section>" +
       '<section class="stats-block stats-block--alert"><h3>Buscado y no encontrado</h3><p class="field-help">Servicios que la gente busca y no están en el mapa: pistas para convocatorias y capacitaciones.</p>' + list(data.sin_resultados, [["Búsqueda", "termino"], ["Veces", "cantidad", true]], "No hubo búsquedas sin resultados.") + "</section>" +
     "</div>" +
-    '<div id="stats-community"><p class="field-help">Cargando Conecta y Feed…</p></div>';
+    '<div id="stats-community"><p class="field-help">Cargando Red Conecta…</p></div>';
   await paintCommunityStats(days);
 }
 
 async function paintCommunityStats(days) {
   const box = byId("stats-community");
   let data;
-  try { data = await backend.communityStats(days); } catch { box.innerHTML = '<p class="field-help">No se pudieron cargar las estadísticas de Conecta y del Feed. Revisá que esté corrida la migración de estadísticas de comunidad.</p>'; return; }
+  try { data = await backend.communityStats(days); } catch { box.innerHTML = '<p class="field-help">No se pudieron cargar las estadísticas de Red Conecta. Revisá que esté aplicada su migración.</p>'; return; }
   const n = (value) => Number(value || 0).toLocaleString("es-AR");
-  const c = data.conecta || {}, f = data.feed || {}, weeks = data.semanas || [];
+  const c = data.red || {}, f = data.feed || {}, weeks = data.semanas || [];
   const tile = (value, label, help = "") => '<div class="stats-tile"' + (help ? ' title="' + escapeHtml(help) + '"' : "") + "><strong>" + n(value) + "</strong><span>" + label + "</span></div>";
   const chart = (key, alt, label) => {
     const max = Math.max(1, ...weeks.map((w) => Math.max(Number(w[key] || 0), alt ? Number(w[alt] || 0) : 0)));
@@ -805,14 +801,13 @@ async function paintCommunityStats(days) {
     };
     return '<div class="stats-chart" role="img" aria-label="' + escapeHtml(label) + '">' + weeks.map(bar).join("") + '</div><div class="stats-axis"><span>Hace ' + weeks.length + " semanas</span><span>Esta semana</span></div>";
   };
-  const interestRate = c.decisiones ? Math.round(c.interes / c.decisiones * 100) : 0;
   box.innerHTML =
-    '<section class="stats-group" aria-labelledby="stats-conecta"><h3 id="stats-conecta">Conecta</h3><p class="field-help">Participación y conexiones en la app.</p>' +
-      '<div class="stats-tiles">' + tile(c.activos, "Perfiles con la participación activa", "Total actual") + tile(c.decisiones, "Perfiles recorridos", interestRate + "% marcados con interés") + tile(c.conexiones, "Conexiones nuevas") + tile((c.reportes || 0), "Reportes", n(c.bloqueos) + " bloqueos en total") + "</div>" +
-      '<section class="stats-block"><h3>Conexiones por semana</h3>' + chart("conexiones", null, "Conexiones nuevas por semana") + "</section>" +
+    '<section class="stats-group" aria-labelledby="stats-conecta"><h3 id="stats-conecta">Red Conecta</h3><p class="field-help">Perfiles y seguimientos de la comunidad.</p>' +
+      '<div class="stats-tiles">' + tile(c.perfiles, "Perfiles publicados", "Total actual") + tile(c.seguimientos, "Seguimientos actuales") + tile(c.nuevos, "Seguimientos nuevos del período") + tile((c.reportes || 0), "Reportes", n(c.bloqueos) + " bloqueos en total") + "</div>" +
+      '<section class="stats-block"><h3>Seguimientos por semana</h3>' + chart("seguimientos", null, "Seguimientos nuevos por semana") + "</section>" +
     "</section>" +
-    '<section class="stats-group" aria-labelledby="stats-feed"><h3 id="stats-feed">Feed</h3><p class="field-help">Publicaciones, «me gusta» y visitas al Feed.</p>' +
-      '<div class="stats-tiles">' + tile(f.publicaciones, "Publicaciones", n(f.con_imagen) + " con imagen") + tile(f.autores, "Fichas que publicaron") + tile(f.megusta, "«Me gusta»") + tile(f.visitas, "Visitas al Feed") + tile(f.clics_ficha, "Clics hacia fichas", "Desde una publicación a la ficha de quien publicó") + tile((f.reportes || 0) + (f.borradas || 0), "Reportes y borradas", n(f.reportes) + " reportes · " + n(f.borradas) + " borradas por Gestión") + "</div>" +
+    '<section class="stats-group" aria-labelledby="stats-feed"><h3 id="stats-feed">Publicaciones</h3><p class="field-help">Publicaciones, «me gusta» y visitas a Red Conecta.</p>' +
+      '<div class="stats-tiles">' + tile(f.publicaciones, "Publicaciones", n(f.con_imagen) + " con imagen") + tile(f.autores, "Fichas que publicaron") + tile(f.megusta, "«Me gusta»") + tile(f.visitas, "Visitas a Red Conecta") + tile(f.clics_ficha, "Clics hacia fichas", "Desde una publicación a la ficha de quien publicó") + tile((f.reportes || 0) + (f.borradas || 0), "Reportes y borradas", n(f.reportes) + " reportes · " + n(f.borradas) + " borradas por Gestión") + "</div>" +
       '<div class="stats-columns">' +
         '<section class="stats-block"><h3>Publicaciones por semana</h3>' + chart("publicaciones", null, "Publicaciones por semana") + "</section>" +
         '<section class="stats-block"><h3>Con más «me gusta»</h3>' + ((f.destacadas || []).length
@@ -826,14 +821,13 @@ byId("stats-days").addEventListener("change", () => {
 });
 
 async function renderAdmin(view) {
-  if (!["resumen", "fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"].includes(view)) return;
+  if (!["resumen", "fichas", "solicitudes", "publicidad", "oportunidades", "app", "seguridad", "estadisticas"].includes(view)) return;
   adminView = view;
   byId("review-verification").hidden = true;
   clearMfa();
   byId("admin-content").hidden = false;
   byId("admin-fichas").hidden = !["fichas", "solicitudes"].includes(view);
   byId("admin-publicidad").hidden = view !== "publicidad";
-  byId("admin-manifesto").hidden = view !== "manifesto";
   byId("admin-oportunidades").hidden = view !== "oportunidades";
   byId("admin-app").hidden = view !== "app";
   byId("admin-seguridad").hidden = view !== "seguridad";
@@ -843,7 +837,7 @@ async function renderAdmin(view) {
   select(".notifications-summary", managementPanel).hidden = view === "resumen";
   byId("review-filter-control").hidden = view === "solicitudes";
   byId("review-filter").value = view === "solicitudes" ? "en_revision" : "";
-  for (const name of ["resumen", "fichas", "solicitudes", "publicidad", "manifesto", "oportunidades", "app", "seguridad", "estadisticas"]) {
+  for (const name of ["resumen", "fichas", "solicitudes", "publicidad", "oportunidades", "app", "seguridad", "estadisticas"]) {
     select('[data-admin-view="' + name + '"]', managementPanel).setAttribute("aria-pressed", name === view);
   }
   await refreshAdminNotifications(false);
@@ -855,8 +849,7 @@ async function renderAdmin(view) {
   else if (view === "publicidad") {
     clearSponsorEditor();
     await loadSponsorAdmin();
-  } else if (view === "manifesto") await loadManifestoEditor();
-  else await renderQueue();
+  } else await renderQueue();
 }
 
 async function showReview() {
@@ -1275,10 +1268,12 @@ void refreshSponsors();
 
 // Enlace del QR de presentaciones (…/midimap/?sumate): abre directo la ventana para sumarse.
 document.addEventListener("DOMContentLoaded", () => {
-  const wantsLogin = /[?&]ingresar\b/.test(location.search);
+  const wantsProfile = /[?&]mificha\b/.test(location.search);
+  const wantsLogin = wantsProfile || /[?&]ingresar\b/.test(location.search);
   if (!/[?&]sumate\b/.test(location.search) && !wantsLogin) return;
   try { history.replaceState(null, "", location.pathname + location.hash); } catch { /* sin historial */ }
   setTimeout(() => {
+    if (wantsProfile) { void showEditor(); return; }
     setJoinMode(wantsLogin ? "login" : "new");
     void Promise.resolve(showAccess()).then(() => { if (!sessionUser) byId(wantsLogin ? "login-email" : "join-name")?.focus(); });
   }, 300);

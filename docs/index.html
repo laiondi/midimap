@@ -17,30 +17,28 @@
   <link rel="stylesheet" href="basic-profile.css?v=2.9.48">
   <link rel="stylesheet" href="styles.css?v=2.8.1">
   <link rel="stylesheet" href="security.css?v=2.8.1">
-  <link rel="stylesheet" href="map-experience.css?v=2.9.46">
+  <link rel="stylesheet" href="map-experience.css?v=2.10.0">
   <script defer src="assets/vendor/leaflet/leaflet.js"></script>
   <script defer src="assets/vendor/maplibre/maplibre-gl-csp.js"></script>
   <script defer src="assets/vendor/maplibre-leaflet/leaflet-maplibre-gl.js"></script>
   <script defer src="map-style.js?v=2.9.2"></script>
-  <script defer src="data.js?v=2.8.1"></script>
+  <script defer src="data.js?v=2.10.0"></script>
   <script defer src="assets/map-data.js"></script>
   <script defer src="assets/vendor/supabase/supabase.js"></script>
   <script defer src="config.js?v=2.9.2"></script>
   <script defer src="basic-profile.js?v=2.9.48"></script>
-  <script defer src="backend.js?v=2.9.48"></script>
+  <script defer src="backend.js?v=2.10.0"></script>
   <script defer src="profile-media.js?v=2.8.1"></script>
   <script defer src="profile-fields.js?v=2.8.1"></script>
   <script defer src="search.js?v=2.9.24"></script>
-  <script defer src="app.js?v=2.9.47"></script>
+  <script defer src="app.js?v=2.10.0"></script>
   <script defer src="ratings.js?v=2.9.7"></script>
-  <script defer src="globe-intro.js?v=2.9.42"></script>
   <script defer src="sponsors.js?v=2.9.46"></script>
-  <script defer src="manifesto.js?v=2.8.1"></script>
   <script defer src="notifications.js?v=2.9.38"></script>
-  <script defer src="opportunities.js?v=2.9.14"></script>
+  <script defer src="opportunities.js?v=2.10.0"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.9.33"></script>
-  <script defer src="account.js?v=2.9.48"></script>
+  <script defer src="account.js?v=2.10.0"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -94,24 +92,18 @@
         <button class="nav-button is-active" type="button" data-section="explore" aria-label="Explorar" aria-current="page">
           <svg class="icon"><use href="#i-compass"></use></svg><span>Explorar</span>
         </button>
-        <button class="nav-button" type="button" data-section="opportunities" id="opportunities-nav" hidden><svg class="icon"><use href="#i-manage"></use></svg><span>Oportunidades</span></button>
+        <button class="nav-button" type="button" data-section="opportunities" id="opportunities-nav" hidden><svg class="icon"><use href="#i-manage"></use></svg><span>Oferta laboral</span></button>
         <button class="nav-button" type="button" data-section="saved" aria-label="Guardados">
           <svg class="icon"><use href="#i-bookmark"></use></svg><span>Guardados</span><span id="saved-count" class="saved-count" hidden></span>
-        </button>
-        <button class="nav-button" type="button" data-section="manifesto" aria-label="Manifiesto">
-          <svg class="icon"><use href="#i-info"></use></svg><span>Manifiesto</span>
         </button>
         <button class="nav-button" type="button" data-section="management" id="management-nav" aria-label="Gestión" hidden>
           <svg class="icon"><use href="#i-manage"></use></svg><span>Gestión</span><span id="management-unread" class="notification-count" hidden></span>
         </button>
       </nav>
       <div class="account-actions">
-        <a class="button conecta-button feed-button" href="novedades/" id="news-nav" aria-label="Feed: en qué está trabajando la comunidad" title="Feed: en qué está trabajando la comunidad">
-          <svg class="icon" aria-hidden="true"><use href="#i-news"></use></svg><span>Feed</span>
+        <a class="button conecta-button" href="conecta/" id="red-conecta-nav" aria-label="Red Conecta: publicaciones y perfiles de la comunidad">
+          <img src="conecta/icons/icon-192.png" width="26" height="26" alt=""><span>Red Conecta</span>
         </a>
-        <button type="button" class="button conecta-button" id="download-app-button" aria-label="MiDi Conecta, nuevo: encontrá con quién trabajar" title="MiDi Conecta: encontrá con quién trabajar">
-          <svg class="icon" aria-hidden="true"><use href="#i-conecta"></use></svg><span class="conecta-button-text">Conecta</span><span class="conecta-new" aria-hidden="true">Nuevo</span>
-        </button>
         <button type="button" class="button secondary account-button" data-account="account" id="account-button" aria-label="Ingresar">
           <svg class="icon"><use href="#i-user"></use></svg><span>Ingresar</span>
         </button>
@@ -166,10 +158,6 @@
       </div></div>
       <div class="filter-panel-actions"><button type="button" class="filter-reset" data-clear-filters hidden>Borrar filtros</button><button type="button" class="filter-apply" id="map-filters-apply">Ver resultados</button></div>
     </section>
-    <div class="category-filters">
-      <div class="category-bar" role="group" aria-label="Filtrar por tipo de servicio" id="categories"></div>
-      <button type="button" class="clear-filters-chip" data-clear-filters hidden><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>Borrar filtros</button>
-    </div>
     <button type="button" class="directory-launch" id="directory-launch" data-directory-toggle aria-controls="directory-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg><span id="directory-launch-label">Ver directorio</span><span class="directory-count" id="directory-count">0</span></button>
 
     <div class="workspace" id="workspace" data-mode="map">
@@ -198,14 +186,10 @@
           <button class="map-button recenter" type="button" data-map="fit" aria-label="Ajustar mapa a los resultados" title="Ajustar vista"><svg class="icon"><use href="#i-locate"></use></svg></button>
         </div>
         <div class="map-foot">
-          <span class="map-profile-count"><i aria-hidden="true"></i><span id="map-profile-count" role="status">Cargando perfiles…</span></span>
-          <span class="map-hint" aria-label="Referencias del mapa"><span class="legend-item"><i class="legend-dot legend-dot--exact" aria-hidden="true"></i>Dirección exacta</span><span class="legend-item"><i class="legend-dot legend-dot--approx" aria-hidden="true"></i>Ubicación aproximada (sin dirección)</span><span class="legend-item"><i class="legend-dot legend-dot--town" aria-hidden="true">3</i>Fichas de una localidad</span></span>
-          <div class="map-attribution">
-            <a href="https://openfreemap.org/" target="_blank" rel="noopener noreferrer">OpenFreeMap</a>
-            <a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
-            <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer" title="Cartografía general de respaldo">Natural Earth</a>
-          </div>
+          <details class="map-attribution" id="map-attribution" open>
+            <summary aria-label="Créditos del mapa" title="Créditos del mapa">i</summary>
+            <span><a href="https://openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></span>
+          </details>
         </div>
         <p id="map-message" class="map-message" role="status" hidden></p>
         <aside id="map-profile-preview" class="map-profile-preview" aria-label="Perfil seleccionado en el mapa" hidden></aside>
@@ -228,26 +212,12 @@
     </div>
   </main>
 
-  <main id="manifesto-panel" class="shell manifesto-panel" aria-labelledby="manifesto-title" tabindex="-1" hidden>
-    <article class="manifesto-card">
-      <p class="manifesto-eyebrow">Manifiesto</p>
-      <h1 id="manifesto-title">Mapa Creativo de Misiones</h1>
-      <div id="manifesto-content" hidden>
-        <p id="manifesto-subtitle" class="manifesto-subtitle"></p>
-        <div id="manifesto-body" class="manifesto-body"></div>
-        <p class="manifesto-closing"><strong id="manifesto-closing"></strong></p>
-      </div>
-      <p id="manifesto-status" class="field-help" role="status"></p>
-      <button type="button" class="button secondary" id="manifesto-retry" hidden>Volver a intentar</button>
-    </article>
-  </main>
-
   <main id="opportunities-panel" class="shell opportunities-panel" aria-labelledby="opportunities-title" tabindex="-1" hidden>
-    <div class="community-heading"><div><p class="manifesto-eyebrow">Comunidad MiDi</p><h1 id="opportunities-title">Oportunidades</h1><p>Conectá tu experiencia con nuevos proyectos y equipos.</p></div><button type="button" class="button primary" id="new-opportunity" hidden>Publicar una oportunidad</button></div>
-    <div id="community-gate" class="community-empty" hidden><h2>Tu ficha abre nuevas puertas</h2><p>Para acceder a las oportunidades necesitás iniciar sesión y tener una ficha aprobada en el mapa.</p><button type="button" class="button primary" data-account="profile">Ir a mi ficha</button></div>
+    <div class="community-heading"><div><p class="section-eyebrow">Comunidad MiDi</p><h1 id="opportunities-title">Oferta laboral</h1><p>Conectá tu experiencia con nuevos proyectos y equipos.</p></div><button type="button" class="button primary" id="new-opportunity" hidden>Publicar una oferta</button></div>
+    <div id="community-gate" class="community-empty" hidden><h2>Tu ficha abre nuevas puertas</h2><p>Para acceder a las ofertas laborales necesitás iniciar sesión y tener una ficha aprobada en el mapa.</p><button type="button" class="button primary" data-account="profile">Ir a mi ficha</button></div>
     <div id="opportunities-content" hidden>
-      <div class="community-toolbar"><div class="view-switch" role="group" aria-label="Vistas de oportunidades"><button type="button" data-opportunity-view="board" aria-pressed="true">Explorar</button><button type="button" data-opportunity-view="applications" aria-pressed="false">Mis postulaciones</button><button type="button" data-opportunity-view="mine" id="my-opportunities-tab" aria-pressed="false" hidden>Mis oportunidades</button></div><button type="button" class="button secondary" id="reload-opportunities">Actualizar</button></div>
-      <div id="opportunity-filters" class="community-filters"><label>Buscar una oportunidad<input type="search" id="opportunity-search" placeholder="Diseño, proyecto, estudio…"></label><label>Modalidad<select id="opportunity-modality"><option value="">Todas</option><option value="presencial">Presencial</option><option value="remoto">Remoto</option><option value="hibrido">Híbrido</option></select></label></div>
+      <div class="community-toolbar"><div class="view-switch" role="group" aria-label="Vistas de oferta laboral"><button type="button" data-opportunity-view="board" aria-pressed="true">Explorar</button><button type="button" data-opportunity-view="applications" aria-pressed="false">Mis postulaciones</button><button type="button" data-opportunity-view="mine" id="my-opportunities-tab" aria-pressed="false" hidden>Mis ofertas</button></div><button type="button" class="button secondary" id="reload-opportunities">Actualizar</button></div>
+      <div id="opportunity-filters" class="community-filters"><label>Buscar una oferta<input type="search" id="opportunity-search" placeholder="Diseño, proyecto, estudio…"></label><label>Modalidad<select id="opportunity-modality"><option value="">Todas</option><option value="presencial">Presencial</option><option value="remoto">Remoto</option><option value="hibrido">Híbrido</option></select></label></div>
       <p id="opportunity-message" class="inline-feedback" role="status" hidden></p><div id="opportunity-list" class="opportunity-list"></div>
     </div>
   </main>
@@ -278,13 +248,12 @@
         <nav class="admin-nav" aria-label="Secciones de gestión">
           <button type="button" data-admin-view="resumen" aria-pressed="true"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Resumen</span></button>
           <button type="button" data-admin-view="fichas" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Fichas</span></button>
-          <button type="button" data-admin-view="oportunidades" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Oportunidades</span><span id="opportunity-requests-count" class="notification-count" hidden></span></button>
+          <button type="button" data-admin-view="oportunidades" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Oferta laboral</span><span id="opportunity-requests-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="solicitudes" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span>Solicitudes</span><span id="requests-count" class="notification-count" hidden></span></button>
-          <button type="button" data-admin-view="app" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>App Conecta</span></button>
+          <button type="button" data-admin-view="app" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>Red Conecta</span></button>
           <button type="button" data-admin-view="seguridad" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Seguridad</span><span id="security-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="estadisticas" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg><span>Estadísticas</span></button>
-          <button type="button" data-admin-view="manifesto" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Manifiesto</span></button>
-          <a class="admin-nav-link" href="novedades/" target="_blank" rel="noopener"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 9h3a1 1 0 0 1 1 1v7a2 2 0 0 1-4 0"/><path d="M7.5 9h5M7.5 12.5h5M7.5 16h3"/></svg><span>Moderar el Feed</span><svg class="admin-nav-icon admin-nav-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+          <a class="admin-nav-link" href="conecta/" target="_blank" rel="noopener"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 9h3a1 1 0 0 1 1 1v7a2 2 0 0 1-4 0"/><path d="M7.5 9h5M7.5 12.5h5M7.5 16h3"/></svg><span>Moderar publicaciones</span><svg class="admin-nav-icon admin-nav-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
           <button type="button" data-admin-view="publicidad" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>Publicidad</span></button>
         </nav>
         <section id="admin-resumen" class="dash" aria-labelledby="dash-title" hidden>
@@ -371,13 +340,13 @@
             </div>
           </form>
         </section>
-        <section id="admin-oportunidades" aria-label="Gestión de oportunidades" hidden><div class="community-heading"><div><h2>Oportunidades</h2><p class="field-help">Revisá las publicaciones de la comunidad antes de aprobarlas.</p></div><label>Estado<select id="admin-opportunity-status"><option value="en_revision">En revisión</option><option value="">Todas</option><option value="publicada">Publicadas</option><option value="correcciones">Con correcciones</option><option value="cerrada">Cerradas</option><option value="borrador">Borradores</option></select></label></div><div id="admin-opportunity-list" class="opportunity-list"></div></section>
+        <section id="admin-oportunidades" aria-label="Gestión de oferta laboral" hidden><div class="community-heading"><div><h2>Oferta laboral</h2><p class="field-help">Revisá las publicaciones de la comunidad antes de aprobarlas.</p></div><label>Estado<select id="admin-opportunity-status"><option value="en_revision">En revisión</option><option value="">Todas</option><option value="publicada">Publicadas</option><option value="correcciones">Con correcciones</option><option value="cerrada">Cerradas</option><option value="borrador">Borradores</option></select></label></div><div id="admin-opportunity-list" class="opportunity-list"></div></section>
         <section id="admin-estadisticas" class="stats-panel" aria-labelledby="stats-title" hidden>
           <div class="stats-heading"><div><h2 id="stats-title">Estadísticas</h2><p class="field-help">Datos anónimos: no se registra quién visita, busca ni contacta. No cuentan las visitas de Gestión ni las de cada persona a su propia ficha.</p></div>
             <label>Período <select id="stats-days"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label></div>
           <div id="stats-body" aria-live="polite"></div>
         </section>
-        <section id="admin-app" aria-label="Gestión de Conecta" hidden><h2>MiDi Conecta</h2><p class="field-help">Conecta se abre desde la web y se puede agregar a la pantalla de inicio del teléfono. Las cuentas y las fichas se comparten con el mapa.</p><p><a class="button secondary" href="conecta/" target="_blank" rel="noopener noreferrer">Abrir MiDi Conecta</a></p><h3 class="community-subheading">Reportes de perfiles en Conecta</h3><p class="field-help">Podés revisar los reportes y pausar o eliminar una ficha desde Fichas cuando corresponda.</p><div id="app-reports" class="admin-list"></div></section>
+        <section id="admin-app" aria-label="Gestión de Conecta" hidden><h2>Red Conecta</h2><p class="field-help">Conecta se abre desde la web y se puede agregar a la pantalla de inicio del teléfono. Las cuentas y las fichas se comparten con el mapa.</p><p><a class="button secondary" href="conecta/" target="_blank" rel="noopener noreferrer">Abrir Red Conecta</a></p><h3 class="community-subheading">Reportes de perfiles en Conecta</h3><p class="field-help">Podés revisar los reportes y pausar o eliminar una ficha desde Fichas cuando corresponda.</p><div id="app-reports" class="admin-list"></div></section>
         <section id="admin-seguridad" aria-label="Seguridad y moderación de imágenes" hidden>
           <div class="community-heading"><div><h2>Seguridad</h2><p class="field-help">La clasificación automática ayuda a revisar. No garantiza detectar todos los contenidos. Las alertas necesitan una decisión de MiDi.</p></div>
             <label for="safety-filter">Imágenes<select id="safety-filter"><option value="pendientes">Con alertas o análisis pendiente</option><option value="sin_alertas">Sin alertas, para revisión de ficha</option><option value="aprobada">Aprobadas</option><option value="rechazada">Rechazadas</option><option value="todas">Todas</option></select></label>
@@ -386,34 +355,12 @@
           <p class="field-help">Se muestran hasta 200 imágenes por filtro. Las vistas previas permanecen ocultas hasta que elijas mostrarlas.</p>
           <div id="safety-images" class="safety-list"></div>
           <h3>Reportes de contenido del mapa</h3><div id="safety-reports" class="safety-list"></div>
-          <h3>Publicaciones suspendidas</h3><p class="field-help">La suspensión retira la ficha, cierra sus oportunidades y desactiva Conecta. Al rehabilitar la cuenta no se vuelve a publicar automáticamente.</p>
+          <h3>Publicaciones suspendidas</h3><p class="field-help">La suspensión retira la ficha, cierra sus ofertas laborales y restringe su participación en Red Conecta. Al rehabilitar la cuenta no se vuelve a publicar automáticamente.</p>
           <div id="safety-restrictions" class="safety-list"></div>
           <h3>Archivos de fichas eliminadas</h3>
           <p class="field-help">Al eliminar una ficha se borran sus fotos y su CV. Este botón borra los que hayan quedado de fichas eliminadas antes de ese cambio.</p>
           <div class="dialog-actions"><button type="button" class="button secondary" data-account="cleanup-files">Limpiar archivos</button></div>
           <p id="cleanup-message" class="inline-feedback" role="status" hidden></p>
-        </section>
-        <section id="admin-manifesto" aria-label="Edición del manifiesto" hidden>
-          <h2>Manifiesto público</h2>
-          <p class="field-help">Editá el texto que se muestra en la pestaña Manifiesto. Los cambios aparecen en la web cuando los publicás.</p>
-          <form id="manifesto-form" class="account-form manifesto-form">
-            <label for="manifesto-edit-title">Título · obligatorio</label>
-            <input id="manifesto-edit-title" name="titulo" minlength="2" maxlength="120" required>
-            <label for="manifesto-edit-subtitle">Bajada · opcional</label>
-            <textarea id="manifesto-edit-subtitle" name="bajada" maxlength="250" rows="2"></textarea>
-            <label for="manifesto-edit-body">Texto del manifiesto · obligatorio</label>
-            <textarea id="manifesto-edit-body" name="contenido" minlength="20" maxlength="20000" rows="12" aria-describedby="manifesto-paragraph-help" required></textarea>
-            <p id="manifesto-paragraph-help" class="field-help">Separá los párrafos con una línea en blanco.</p>
-            <label for="manifesto-edit-closing">Cierre destacado · opcional</label>
-            <textarea id="manifesto-edit-closing" name="cierre" maxlength="500" rows="3"></textarea>
-            <p id="manifesto-version" class="field-help"></p>
-            <div class="dialog-actions">
-              <button type="submit" class="button primary">Publicar cambios del manifiesto</button>
-              <button type="button" class="button secondary" id="manifesto-reload">Recargar texto publicado</button>
-              <button type="button" class="button secondary" data-section="manifesto">Ver manifiesto público</button>
-            </div>
-            <p id="manifesto-message" class="inline-feedback" role="status" hidden></p>
-          </form>
         </section>
       </div>
       <p id="review-message" class="inline-feedback" role="status" hidden></p>
@@ -688,16 +635,9 @@
 
 
 
-  <dialog id="opportunity-editor" class="workspace-dialog" aria-labelledby="opportunity-editor-title"><div class="modal-inner"><form method="dialog"><button class="modal-close icon-button" aria-label="Cerrar editor de oportunidad"><svg class="icon"><use href="#i-close"></use></svg></button></form><h2 id="opportunity-editor-title">Nueva oportunidad</h2><p class="field-help">Los campos indicados son obligatorios. Se revisa antes de publicar. Si editás una oportunidad publicada, se retira hasta aprobar la nueva versión.</p>
-    <form id="opportunity-form" class="account-form"><label for="op-title">Título · obligatorio</label><input id="op-title" name="titulo" minlength="4" maxlength="120" required><label for="op-description">Descripción · obligatorio, mínimo 30 caracteres</label><textarea id="op-description" name="descripcion" minlength="30" maxlength="5000" rows="5" required></textarea><label for="op-requirements">Requisitos · opcional</label><textarea id="op-requirements" name="requisitos" maxlength="2000" rows="3"></textarea><div class="form-row"><div><label for="op-modality">Modalidad · obligatorio</label><select id="op-modality" name="modalidad" required><option value="presencial">Presencial</option><option value="remoto">Remoto</option><option value="hibrido">Híbrido</option></select></div><div><label for="op-contract">Tipo de oportunidad · obligatorio</label><select id="op-contract" name="vinculo" required><option value="empleo">Empleo</option><option value="proyecto">Proyecto</option><option value="practica">Práctica</option><option value="colaboracion">Colaboración</option></select></div></div><label for="op-town">Localidad · obligatoria para presencial o híbrido</label><select id="op-town" name="localidad"><option value="">Elegí una localidad</option></select><label for="op-pay">Remuneración o presupuesto · opcional</label><input id="op-pay" name="remuneracion" maxlength="180" placeholder="Ej. Presupuesto por proyecto"><label for="op-deadline">Fecha de cierre · obligatoria</label><input id="op-deadline" name="fecha_cierre" type="date" required><p id="opportunity-editor-message" class="inline-feedback" role="status" hidden></p><div class="dialog-actions"><button type="submit" class="button secondary" value="save">Guardar borrador</button><button type="submit" class="button primary" value="send">Enviar a revisión</button></div></form></div></dialog>
-  <dialog id="opportunity-detail" class="workspace-dialog" aria-labelledby="opportunity-detail-title"><div class="modal-inner"><form method="dialog"><button class="modal-close icon-button" aria-label="Cerrar detalle de oportunidad"><svg class="icon"><use href="#i-close"></use></svg></button></form><div id="opportunity-detail-body"></div><p id="opportunity-detail-message" class="inline-feedback" role="status" hidden></p></div></dialog>
-  <dialog id="app-download-dialog" class="workspace-dialog conecta-dialog" aria-labelledby="app-download-title"><div class="modal-inner"><form method="dialog"><button class="modal-close icon-button" aria-label="Cerrar"><svg class="icon"><use href="#i-close"></use></svg></button></form><p class="manifesto-eyebrow">Nuevo · Tu comunidad, en movimiento</p><h2 id="app-download-title">MiDi Conecta</h2><p class="conecta-lead">Encontrá con quién trabajar en el ecosistema creativo de Misiones.</p>
-    <ol class="conecta-steps">
-      <li><span class="conecta-step-icon" aria-hidden="true"><svg class="icon"><use href="#i-user"></use></svg></span><div><h3>Tu ficha es tu perfil</h3><p>Entrás con la misma cuenta del mapa. Necesitás una ficha aprobada; no hay que completar nada nuevo.</p></div></li>
-      <li><span class="conecta-step-icon" aria-hidden="true"><svg class="icon"><use href="#i-conecta"></use></svg></span><div><h3>Deslizá perfiles</h3><p>A la derecha si te interesa, a la izquierda para pasar. Podés filtrar por rubro y localidad.</p></div></li>
-      <li><span class="conecta-step-icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></span><div><h3>Conectá si es mutuo</h3><p>Cuando las dos partes muestran interés, cada una ve los contactos de la otra para seguir la charla.</p></div></li>
-    </ol>
-    <div id="app-download-links" class="dialog-actions"></div><p id="app-download-status" class="field-help" role="status"></p></div></dialog>
+  <dialog id="opportunity-editor" class="workspace-dialog" aria-labelledby="opportunity-editor-title"><div class="modal-inner"><form method="dialog"><button class="modal-close icon-button" aria-label="Cerrar editor de oferta laboral"><svg class="icon"><use href="#i-close"></use></svg></button></form><h2 id="opportunity-editor-title">Nueva oferta laboral</h2><p class="field-help">Los campos indicados son obligatorios. Se revisa antes de publicar. Si editás una oferta publicada, se retira hasta aprobar la nueva versión.</p>
+    <form id="opportunity-form" class="account-form"><label for="op-title">Título · obligatorio</label><input id="op-title" name="titulo" minlength="4" maxlength="120" required><label for="op-description">Descripción · obligatorio, mínimo 30 caracteres</label><textarea id="op-description" name="descripcion" minlength="30" maxlength="5000" rows="5" required></textarea><label for="op-requirements">Requisitos · opcional</label><textarea id="op-requirements" name="requisitos" maxlength="2000" rows="3"></textarea><div class="form-row"><div><label for="op-modality">Modalidad · obligatorio</label><select id="op-modality" name="modalidad" required><option value="presencial">Presencial</option><option value="remoto">Remoto</option><option value="hibrido">Híbrido</option></select></div><div><label for="op-contract">Tipo de oferta · obligatorio</label><select id="op-contract" name="vinculo" required><option value="empleo">Empleo</option><option value="proyecto">Proyecto</option><option value="practica">Práctica</option><option value="colaboracion">Colaboración</option></select></div></div><label for="op-town">Localidad · obligatoria para presencial o híbrido</label><select id="op-town" name="localidad"><option value="">Elegí una localidad</option></select><label for="op-pay">Remuneración o presupuesto · opcional</label><input id="op-pay" name="remuneracion" maxlength="180" placeholder="Ej. Presupuesto por proyecto"><label for="op-deadline">Fecha de cierre · obligatoria</label><input id="op-deadline" name="fecha_cierre" type="date" required><p id="opportunity-editor-message" class="inline-feedback" role="status" hidden></p><div class="dialog-actions"><button type="submit" class="button secondary" value="save">Guardar borrador</button><button type="submit" class="button primary" value="send">Enviar a revisión</button></div></form></div></dialog>
+  <dialog id="opportunity-detail" class="workspace-dialog" aria-labelledby="opportunity-detail-title"><div class="modal-inner"><form method="dialog"><button class="modal-close icon-button" aria-label="Cerrar detalle de oferta laboral"><svg class="icon"><use href="#i-close"></use></svg></button></form><div id="opportunity-detail-body"></div><p id="opportunity-detail-message" class="inline-feedback" role="status" hidden></p></div></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
 </body>
 </html>

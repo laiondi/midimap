@@ -180,7 +180,6 @@ function renderResults() {
   byId("result-title").textContent = state.section === "saved" ? "Perfiles guardados" : "Directorio";
   byId("result-count").textContent = countText(displayed.length) + (searchLoose ? " · parecidos a tu búsqueda" : "");
   byId("directory-count").textContent = displayed.length;
-  byId("map-profile-count").textContent = catalogProblem ? "No se pudieron cargar los perfiles · abrí el directorio para reintentar" : catalogLoading ? "Cargando perfiles…" : countText(displayed.length) + (searchLoose ? (displayed.length === 1 ? " parecido" : " parecidos") + " a tu búsqueda" : hasFilters() ? (displayed.length === 1 ? " encontrado" : " encontrados") : " para conectar");
   byId("map-scope").textContent = state.town ? towns[state.town].label : "Toda Misiones";
   for (const button of selectAll("[data-clear-filters]")) button.hidden = !hasFilters();
   scheduleSearchLog();
@@ -269,16 +268,14 @@ function activateSection(section) {
   setMapFilters(false);
   if (!["explore", "saved"].includes(section)) setDirectoryOpen(false);
   const managing = section === "management";
-  const manifest = section === "manifesto";
   const opportunities = section === "opportunities";
-  byId("explorar").hidden = managing || manifest || opportunities;
-  select(".hero").hidden = managing || manifest || opportunities;
+  byId("explorar").hidden = managing || opportunities;
+  select(".hero").hidden = managing || opportunities;
   byId("management-panel").hidden = !managing;
-  byId("manifesto-panel").hidden = !manifest;
   byId("opportunities-panel").hidden = !opportunities;
   const skip = select(".skip-link");
-  skip.href = opportunities ? "#opportunities-panel" : managing ? "#management-panel" : manifest ? "#manifesto-panel" : "#explorar";
-  skip.textContent = opportunities ? "Ir a Oportunidades" : managing ? "Ir a Gestión" : manifest ? "Ir al manifiesto" : "Ir al explorador";
+  skip.href = opportunities ? "#opportunities-panel" : managing ? "#management-panel" : "#explorar";
+  skip.textContent = opportunities ? "Ir a Oferta laboral" : managing ? "Ir a Gestión" : "Ir al explorador";
   for (const button of selectAll(".header-nav [data-section]")) {
     const current = button.dataset.section === section;
     button.classList.toggle("is-active", current);
@@ -287,12 +284,12 @@ function activateSection(section) {
   }
   if (!managing) {
     clearMfa();
-    if (!manifest && !opportunities && map && state.view === "map") map.invalidateSize({ pan: false });
+    if (!opportunities && map && state.view === "map") map.invalidateSize({ pan: false });
   }
 }
 
 function setSection(section) {
-  if (!["explore", "saved", "management", "manifesto", "opportunities"].includes(section) || section === state.section) return;
+  if (!["explore", "saved", "management", "opportunities"].includes(section) || section === state.section) return;
   if (section === "opportunities") {
     void showOpportunities();
     return;
@@ -302,11 +299,6 @@ function setSection(section) {
     return;
   }
   activateSection(section);
-  if (section === "manifesto") {
-    void refreshManifesto();
-    byId("manifesto-panel").focus({ preventScroll: true });
-    return;
-  }
   resetFilters();
   if (section === "saved") setDirectoryOpen(true);
 }
@@ -560,29 +552,13 @@ for (const dialog of selectAll("dialog")) {
   });
 }
 
-const quickCategories = {
-  all: { label: "Todos", icon: "grid" },
-  ...Object.fromEntries(["diseno", "produccion"].map((key) => [key, { ...categoryPalettes[categoryGroups[key].palette], label: key === "diseno" ? "Diseño" : "Producción" }])),
-  gear: { ...categories.gear, label: "Equipos" },
-  space: { ...categories.space, label: "Espacios" },
-};
-byId("categories").innerHTML = Object.entries(quickCategories).map(([key, category]) =>
-  `<button class="category-button" type="button" data-category="${key}" aria-pressed="${key === "all"}"${key === "all" ? "" : ` style="${categoryStyle(category)}"`}>${icon(category.icon)}${escapeHtml(category.label)}</button>`,
-).join("");
-
 function categoryOptionGroups(groups) {
   return groups.map((group) => `<optgroup label="${escapeHtml(categoryGroups[group].label)}">${categoryOptions[group]
     .map(([key, label]) => `<option value="${key}">${escapeHtml(label)}</option>`).join("")}</optgroup>`).join("");
 }
 
 function updateCategoryOptions() {
-  const placeholders = { all: "Todas las ramas y rubros", diseno: "Todas las ramas", produccion: "Todos los rubros" };
-  const title = placeholders[state.group];
-  byId("category-select").hidden = !title;
-  byId("category-filter-field").hidden = !title;
-  if (!title) return;
-  const groups = state.group === "all" ? ["diseno", "produccion"] : [state.group];
-  categorySelect.innerHTML = `<option value="">${title}</option>` + categoryOptionGroups(groups);
+  categorySelect.innerHTML = '<option value="">Todas las ramas y rubros</option>' + categoryOptionGroups(Object.keys(categoryGroups));
   categorySelect.value = state.category;
 }
 updateCategoryOptions();
@@ -596,10 +572,6 @@ byId("join-category").innerHTML = '<option value="">Elegí</option>' + categoryO
 
 categorySelect.addEventListener("change", () => {
   state.category = categorySelect.value;
-  if (state.category && state.group === "all") {
-    state.group = categories[state.category].group;
-    updateCategoryOptions();
-  }
   applyCategoryFilter();
 });
 
@@ -1166,3 +1138,10 @@ document.addEventListener("click", (event) => {
   const contact = event.target.closest("[data-contact-actions] a:not([data-social-link]), [data-contact-actions] [data-email-contact]");
   if (contact && activeProfile && !activeProfile.demo) trackEvent("contacto", activeProfile.id);
 });
+
+// Los créditos quedan disponibles en el control de información del mapa.
+const mapCredits = byId("map-attribution");
+let creditsTouched = false;
+mapCredits?.addEventListener("pointerdown", () => { creditsTouched = true; });
+mapCredits?.addEventListener("keydown", () => { creditsTouched = true; });
+setTimeout(() => { if (mapCredits && !creditsTouched && !mapCredits.contains(document.activeElement)) mapCredits.open = false; }, 6000);

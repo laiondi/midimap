@@ -240,7 +240,7 @@ async function showAccess(intent = "account", clearCode = true) {
   byId("send-code-form").hidden = !backend || demo || Boolean(sessionUser) || Boolean(accessCodeEmail);
   byId("verify-code-form").hidden = !accessCodeEmail || Boolean(sessionUser) || demo;
   if (!byId("send-code-form").hidden && window.MidiCaptcha) void MidiCaptcha.render(byId("login-captcha"));
-  const titles = { opportunities: "Ingresá a Oferta laboral", profile: "Sumá tu perfil", recommend: "Ingresá para recomendar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
+  const titles = { opportunities: "Ingresá a Empleo", profile: "Sumá tu perfil", recommend: "Ingresá para recomendar", review: "Ingresá para gestionar", report: "Ingresá para reportar", account: "Ingresá" };
   byId("account-title").textContent = sessionUser ? "Tu cuenta" : titles[intent];
   if (!backend) {
     byId("account-help").textContent = "La conexión con Supabase todavía requiere configuración.";
@@ -664,7 +664,7 @@ function paintDashboardCounts() {
   const alerts = [];
   if (images) alerts.push(["image", `${images} ${images === 1 ? "imagen para revisar" : "imágenes para revisar"}`, "El análisis automático no pudo decidir.", "alert"]);
   if (reports) alerts.push(["flag", `${reports} ${reports === 1 ? "reporte de contenido" : "reportes de contenido"}`, "Revisalos en Seguridad.", "warn"]);
-  if (opportunities) alerts.push(["briefcase", `${opportunities} ${opportunities === 1 ? "oferta para aprobar" : "ofertas para aprobar"}`, "Están en Oferta laboral.", "info"]);
+  if (opportunities) alerts.push(["briefcase", `${opportunities} ${opportunities === 1 ? "oferta para aprobar" : "ofertas para aprobar"}`, "Están en Empleo.", "info"]);
   const icons = {
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',

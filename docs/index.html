@@ -38,7 +38,7 @@
   <script defer src="opportunities.js?v=2.10.0"></script>
   <script defer src="security.js?v=2.8.1"></script>
   <script defer src="profile-editor.js?v=2.9.33"></script>
-  <script defer src="account.js?v=2.10.1"></script>
+  <script defer src="account.js?v=2.10.2"></script>
 </head>
 <body class="map-experience" data-section="explore">
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -92,7 +92,7 @@
         <button class="nav-button is-active" type="button" data-section="explore" aria-label="Explorar" aria-current="page">
           <svg class="icon"><use href="#i-compass"></use></svg><span>Explorar</span>
         </button>
-        <button class="nav-button" type="button" data-section="opportunities" id="opportunities-nav" hidden><svg class="icon"><use href="#i-manage"></use></svg><span>Oferta laboral</span></button>
+        <button class="nav-button" type="button" data-section="opportunities" id="opportunities-nav" hidden><svg class="icon"><use href="#i-manage"></use></svg><span>Empleo</span></button>
         <button class="nav-button" type="button" data-section="saved" aria-label="Guardados">
           <svg class="icon"><use href="#i-bookmark"></use></svg><span>Guardados</span><span id="saved-count" class="saved-count" hidden></span>
         </button>
@@ -210,10 +210,10 @@
   </main>
 
   <main id="opportunities-panel" class="shell opportunities-panel" aria-labelledby="opportunities-title" tabindex="-1" hidden>
-    <div class="community-heading"><div><p class="section-eyebrow">Comunidad MiDi</p><h1 id="opportunities-title">Oferta laboral</h1><p>Conectá tu experiencia con nuevos proyectos y equipos.</p></div><button type="button" class="button primary" id="new-opportunity" hidden>Publicar una oferta</button></div>
+    <div class="community-heading"><div><p class="section-eyebrow">Comunidad MiDi</p><h1 id="opportunities-title">Empleo</h1><p>Conectá tu experiencia con nuevos proyectos y equipos.</p></div><button type="button" class="button primary" id="new-opportunity" hidden>Publicar una oferta</button></div>
     <div id="community-gate" class="community-empty" hidden><h2>Tu ficha abre nuevas puertas</h2><p>Para acceder a las ofertas laborales necesitás iniciar sesión y tener una ficha aprobada en el mapa.</p><button type="button" class="button primary" data-account="profile">Ir a mi ficha</button></div>
     <div id="opportunities-content" hidden>
-      <div class="community-toolbar"><div class="view-switch" role="group" aria-label="Vistas de oferta laboral"><button type="button" data-opportunity-view="board" aria-pressed="true">Explorar</button><button type="button" data-opportunity-view="applications" aria-pressed="false">Mis postulaciones</button><button type="button" data-opportunity-view="mine" id="my-opportunities-tab" aria-pressed="false" hidden>Mis ofertas</button></div><button type="button" class="button secondary" id="reload-opportunities">Actualizar</button></div>
+      <div class="community-toolbar"><div class="view-switch" role="group" aria-label="Vistas de Empleo"><button type="button" data-opportunity-view="board" aria-pressed="true">Explorar</button><button type="button" data-opportunity-view="applications" aria-pressed="false">Mis postulaciones</button><button type="button" data-opportunity-view="mine" id="my-opportunities-tab" aria-pressed="false" hidden>Mis ofertas</button></div><button type="button" class="button secondary" id="reload-opportunities">Actualizar</button></div>
       <div id="opportunity-filters" class="community-filters"><label>Buscar una oferta<input type="search" id="opportunity-search" placeholder="Diseño, proyecto, estudio…"></label><label>Modalidad<select id="opportunity-modality"><option value="">Todas</option><option value="presencial">Presencial</option><option value="remoto">Remoto</option><option value="hibrido">Híbrido</option></select></label></div>
       <p id="opportunity-message" class="inline-feedback" role="status" hidden></p><div id="opportunity-list" class="opportunity-list"></div>
     </div>
@@ -245,7 +245,7 @@
         <nav class="admin-nav" aria-label="Secciones de gestión">
           <button type="button" data-admin-view="resumen" aria-pressed="true"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Resumen</span></button>
           <button type="button" data-admin-view="fichas" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Fichas</span></button>
-          <button type="button" data-admin-view="oportunidades" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Oferta laboral</span><span id="opportunity-requests-count" class="notification-count" hidden></span></button>
+          <button type="button" data-admin-view="oportunidades" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Empleo</span><span id="opportunity-requests-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="solicitudes" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg><span>Solicitudes</span><span id="requests-count" class="notification-count" hidden></span></button>
           <button type="button" data-admin-view="app" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span>Red Conecta</span></button>
           <button type="button" data-admin-view="seguridad" aria-pressed="false"><svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Seguridad</span><span id="security-count" class="notification-count" hidden></span></button>
@@ -337,7 +337,7 @@
             </div>
           </form>
         </section>
-        <section id="admin-oportunidades" aria-label="Gestión de oferta laboral" hidden><div class="community-heading"><div><h2>Oferta laboral</h2><p class="field-help">Revisá las publicaciones de la comunidad antes de aprobarlas.</p></div><label>Estado<select id="admin-opportunity-status"><option value="en_revision">En revisión</option><option value="">Todas</option><option value="publicada">Publicadas</option><option value="correcciones">Con correcciones</option><option value="cerrada">Cerradas</option><option value="borrador">Borradores</option></select></label></div><div id="admin-opportunity-list" class="opportunity-list"></div></section>
+        <section id="admin-oportunidades" aria-label="Gestión de Empleo" hidden><div class="community-heading"><div><h2>Empleo</h2><p class="field-help">Revisá las publicaciones de la comunidad antes de aprobarlas.</p></div><label>Estado<select id="admin-opportunity-status"><option value="en_revision">En revisión</option><option value="">Todas</option><option value="publicada">Publicadas</option><option value="correcciones">Con correcciones</option><option value="cerrada">Cerradas</option><option value="borrador">Borradores</option></select></label></div><div id="admin-opportunity-list" class="opportunity-list"></div></section>
         <section id="admin-estadisticas" class="stats-panel" aria-labelledby="stats-title" hidden>
           <div class="stats-heading"><div><h2 id="stats-title">Estadísticas</h2><p class="field-help">Datos anónimos: no se registra quién visita, busca ni contacta. No cuentan las visitas de Gestión ni las de cada persona a su propia ficha.</p></div>
             <label>Período <select id="stats-days"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label></div>

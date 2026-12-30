@@ -1,6 +1,8 @@
-# Actualizar a Red Conecta · 2.10.0
+# Actualizar a Red Conecta · 2.10.1
 
 Esta actualización parte del repo `laiondi/midimap`, commit `6ea45ae` del 23/12/2026. Conserva las cuentas, fichas, publicaciones, imágenes, «me gusta», ofertas laborales y publicidad existentes. No modifica `docs/config.js`.
+
+**Si ya instalaste la versión 2.10.0:** este ajuste solo cambia archivos de la web. No vuelvas a ejecutar la migración. En el encabezado queda únicamente Ingresar (o Cuenta si ya hay sesión); el registro sigue dentro de Ingresar → Es mi primera vez.
 
 ## 1. Supabase: una migración nueva
 

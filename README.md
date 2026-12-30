@@ -2,7 +2,7 @@
 
 Directorio público de profesionales del diseño, talleres de producción, alquiler de equipos y espacios creativos de Misiones, impulsado por **MiDi · Misiones Diseña**. Incluye **Red Conecta**, una red de publicaciones y perfiles que se puede instalar como PWA.
 
-**Actualización 2.10.0:** [cómo publicar Red Conecta sobre la instalación existente](ACTUALIZAR-RED-CONECTA.md).
+**Actualización 2.10.1:** [cómo publicar Red Conecta sobre la instalación existente](ACTUALIZAR-RED-CONECTA.md).
 
 - **Web publicada:** GitHub Pages, desde la carpeta [`docs/`](docs) de la rama `main`.
 - **Datos, cuentas y archivos:** [Supabase](https://supabase.com) (base PostgreSQL, ingreso por código, almacenamiento privado y funciones del servidor).

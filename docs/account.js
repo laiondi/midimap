@@ -163,13 +163,9 @@ async function refreshDirectory() {
 
 function paintAccountNav() {
   const account = byId("account-button");
-  const join = byId("join-button");
   const label = sessionUser ? "Cuenta" : "Ingresar";
   account.querySelector("span").textContent = label;
   account.setAttribute("aria-label", label);
-  join.querySelector("span").textContent = sessionUser ? "Mi ficha" : "Sumá tu perfil";
-  join.querySelector("use").setAttribute("href", sessionUser ? "#i-user" : "#i-plus");
-  join.hidden = canManage || Boolean(sessionUser);
   byId("account-profile-button").hidden = canManage;
   for (const button of selectAll('.header-nav [data-section]:not([data-section="management"])')) button.hidden = canManage;
   byId("management-nav").hidden = !canManage;
